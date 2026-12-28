@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Button Style Studio</title>
-<meta name="description" content="調整網頁按鈕與狀態切換按鈕的尺寸、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
+<meta name="description" content="調整網頁按鈕、開關與分段按鈕的尺寸、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -94,9 +94,10 @@ select,textarea{font:inherit;font-size:16px;background:var(--panel);color:var(--
   .states .state{justify-self:start}.states .name{justify-self:center}
   .pv .line small{width:100%}
 }
-/* The state table shows fixed states, so its switches must not flip when clicked. */
-.states .switch{pointer-events:none}
+/* The state table shows fixed states, so its controls must not react when clicked. */
+.states .switch,.states .segmented{pointer-events:none}
 .pv .line .switch-label{margin-right:14px}
+.pv .line .segmented{margin-right:8px}
 .variants{display:flex;gap:6px;margin-top:8px}
 .variants .ui{min-height:32px;padding:4px 12px}
 .variants .ui[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
@@ -206,7 +207,8 @@ const STATE_CLASSES = ['','is-hover','is-hover is-active','is-focus','is-disable
      variants          [key, label] pairs that have their own colors, picked in groups whose controls have v:1
      def, presets, groups   default settings, built-in styles, setting groups with their controls
      vars(s), rules(s, scope)   CSS variables and rules, one rule per line; scope is set for the preview
-     md(css), preview(lang)     full instructions for Claude Code; preview HTML in 'zh' or 'en' */
+     md(css), preview(lang, pane)   full instructions for Claude Code; preview HTML in 'zh' or 'en',
+                       with pane as a prefix for names that must differ between the two previews */
 const BUTTON = {
   name:'按鈕', file:'buttons.css', store:'btn-studio',
   variants:[['primary','主要'],['secondary','次要'],['danger','危險']], variantLabel:'按鈕種類',
@@ -364,7 +366,7 @@ ${css}\`\`\`
 };
 
 const SWITCH = {
-  name:'狀態切換按鈕', file:'switches.css', store:'switch-studio',
+  name:'開關', file:'switches.css', store:'switch-studio',
   variants:[['off','關閉'],['on','開啟']], variantLabel:'開關狀態',
   def:{font:0,size:15,weight:500,gap:10,h:24,ratio:1.8,thumb:80,radius:999,tr:50,bw:1,
     shadow:1,sc:'#000000',press:90,ring:'#ff2e7e',rw:2,dur:150,dis:45,
@@ -468,9 +470,9 @@ ${b}-label .switch:disabled{opacity:1}`;
     <div class="line"><small>${t.content}</small>${field(t.save,'checked')}${field(t.notify)}${field(t.locked,'checked disabled')}</div>`;
   },
   md(css){
-    return `# 狀態切換按鈕樣式規格
+    return `# 開關樣式規格
 
-請依照這份規格，讓專案的所有狀態切換按鈕（開關）使用同一套樣式。
+請依照這份規格，讓專案的所有開關使用同一套樣式。
 
 ## 要做的事
 1. 把下方的 CSS 原封不動存成 switches.css，放在專案放樣式檔的位置。如果已經有 switches.css，就整份替換。
@@ -479,7 +481,7 @@ ${b}-label .switch:disabled{opacity:1}`;
 
 ## 使用時機
 - 只有「開啟」和「關閉」兩種狀態，而且切換後立即生效的設定，例如自動儲存、接收通知。
-- 要按下儲存或送出才生效的選項用一般核取方塊；從多個選項中選一個用單選按鈕。不要把它們改成開關。
+- 要按下儲存或送出才生效的選項用一般核取方塊；從多個選項中選一個用單選按鈕或分段按鈕。不要把它們改成開關。
 
 ## class
 | class | 用途 |
@@ -531,7 +533,180 @@ ${css}\`\`\`
   }
 };
 
-const COMPONENTS = {button:BUTTON, switch:SWITCH};
+const SEGMENTED = {
+  name:'分段按鈕', file:'segmented.css', store:'segmented-studio',
+  variants:[['off','未選取'],['on','已選取']], variantLabel:'選取狀態',
+  def:{font:0,size:14,weight:500,padY:8,padX:14,gap:0,pad:0,radius:10,bw:1,tray:'#e9ecef',
+    shadow:0,sc:'#000000',press:97,ring:'#ff2e7e',rw:2,dur:150,dis:45,
+    off:colors('#ffffff','#2b3a36','#b5cbc4','#e3f1ed','#255a4c','#b5cbc4'),
+    on:colors('#2f6f5e','#ffffff','#2f6f5e','#255a4c','#ffffff','#255a4c')},
+  presets:{
+    '實心連接':{},
+    '凹槽':{pad:3,gap:2,bw:0,shadow:1,tray:'#e4e8ec',
+      off:colors('#e4e8ec','#495057','#e4e8ec','#d5dbe1','#212529','#d5dbe1'),
+      on:colors('#ffffff','#212529','#ffffff','#ffffff','#212529','#ffffff')},
+    '膠囊':{radius:999,padX:18,
+      off:colors('#ffffff','#364fc7','#bac8ff','#e7ecfd','#2f49b0','#bac8ff'),
+      on:colors('#3b5bdb','#ffffff','#3b5bdb','#2f49b0','#ffffff','#2f49b0')},
+    '外框':{bw:2,radius:8,
+      off:colors('#ffffff','#495057','#ced4da','#f1f3f5','#212529','#ced4da'),
+      on:colors('#e3f1ed','#255a4c','#2f6f5e','#d3e8e2','#255a4c','#255a4c')},
+    '方角工業':{font:2,weight:700,size:13,radius:0,bw:2,
+      off:colors('#ffffff','#111111','#111111','#e9ecef','#111111','#111111'),
+      on:colors('#f2b705','#111111','#111111','#d9a304','#111111','#111111')},
+    '主控台':{font:4,weight:400,radius:2,
+      off:colors('#0b1a12','#9fb8a8','#4f6b5a','#1a3325','#d5e8dc','#4f6b5a'),
+      on:colors('#39ff88','#0b1a12','#39ff88','#7dffb1','#0b1a12','#7dffb1')}
+  },
+  groups:[
+    ['文字',[
+      {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
+      {k:'size',l:'字級',t:'r',min:11,max:24,step:1,u:'px'},
+      {k:'weight',l:'粗細',t:'r',min:300,max:800,step:100,u:''}]],
+    ['間距',[
+      {k:'padY',l:'上下內距',t:'r',min:2,max:24,step:1,u:'px'},
+      {k:'padX',l:'左右內距',t:'r',min:4,max:48,step:1,u:'px'},
+      {k:'gap',l:'選項間距',t:'r',min:0,max:12,step:1,u:'px'},
+      {k:'pad',l:'底板留白',t:'r',min:0,max:8,step:1,u:'px',note:'選項間距和底板留白都是 0 時，選項會連在一起，只有最外側是圓角。'}]],
+    ['外框與圓角',[
+      {k:'radius',l:'圓角',t:'r',min:0,max:40,step:1,u:'px',pill:true},
+      {k:'bw',l:'框線粗細',t:'r',min:0,max:4,step:1,u:'px'}]],
+    ['顏色',[
+      {k:'bg',l:'背景',t:'c',v:1},{k:'fg',l:'文字',t:'c',v:1},{k:'bc',l:'框線',t:'c',v:1},
+      {k:'hbg',l:'滑過背景',t:'c',v:1},{k:'hfg',l:'滑過文字',t:'c',v:1},{k:'hbc',l:'滑過框線',t:'c',v:1},
+      {k:'tray',l:'底板',t:'c',note:'底板由所有選項共用，有選項間距或底板留白時才看得到。'}]],
+    ['陰影與互動',[
+      {k:'shadow',l:'選取陰影',t:'r',min:0,max:3,step:1,u:''},
+      {k:'sc',l:'陰影顏色',t:'c'},
+      {k:'press',l:'按下縮放',t:'r',min:90,max:100,step:1,u:'%'},
+      {k:'ring',l:'焦點外框色',t:'c'},
+      {k:'rw',l:'焦點外框粗',t:'r',min:1,max:4,step:1,u:'px'},
+      {k:'dur',l:'動畫時間',t:'r',min:0,max:400,step:10,u:'ms'},
+      {k:'dis',l:'停用透明度',t:'r',min:20,max:80,step:5,u:'%'}]]
+  ],
+  vars(s){
+    // Joined options share their borders and only the outer corners are rounded.
+    const joined = !s.gap && !s.pad, corner = Math.max(0, s.radius - s.pad)+'px';
+    return {
+      '--segmented-size':s.size+'px','--segmented-weight':s.weight,
+      '--segmented-pad-y':s.padY+'px','--segmented-pad-x':s.padX+'px','--segmented-gap':s.gap+'px',
+      '--segmented-overlap':(joined ? -s.bw : 0)+'px',
+      '--segmented-tray':joined ? 'transparent' : s.tray,'--segmented-tray-pad':s.pad+'px',
+      '--segmented-radius':s.radius+'px','--segmented-item-radius':joined ? '0px' : corner,'--segmented-end-radius':corner,
+      '--segmented-border-w':s.bw+'px',
+      ...Object.fromEntries(this.variants.flatMap(([v])=>{ const c = s[v], p = `--segmented-${v}-`;
+        return [[p+'bg',c.bg],[p+'fg',c.fg],[p+'border',c.bc],[p+'bg-hover',c.hbg],[p+'fg-hover',c.hfg],[p+'border-hover',c.hbc]]; })),
+      '--segmented-shadow':shadowOf(s),'--segmented-press':s.press/100,
+      '--segmented-ring':s.ring,'--segmented-ring-w':s.rw+'px','--segmented-dur':s.dur+'ms','--segmented-disabled':s.dis/100
+    };
+  },
+  rules(s, scope){
+    const b = (scope ? scope+' ' : '')+'.segmented', i = b+'-item', on = stateRule(i, scope);
+    const use = v => ['bg','fg','border','bg-hover','fg-hover','border-hover'].map(k=>`--segmented-${k}:var(--segmented-${v}-${k})`).join(';');
+    const size = (font, pad) => `--segmented-size:${Math.round(s.size*font)}px;--segmented-pad-y:${Math.round(s.padY*pad)}px;--segmented-pad-x:${Math.round(s.padX*pad)}px`;
+    // An option is a label around a radio button, or a tab button that switches content.
+    const selected = `${i}:has(:checked),${i}[aria-selected="true"]`;
+    return `${b}{display:inline-flex;max-width:100%;box-sizing:border-box;vertical-align:middle;gap:var(--segmented-gap);padding:var(--segmented-tray-pad);border-radius:var(--segmented-radius);background:var(--segmented-tray)}
+${i}{${use('off')}}
+${selected}{${use('on')};z-index:1;box-shadow:var(--segmented-shadow)}
+${i}{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.4em;box-sizing:border-box;margin:0;font-family:${scope?'var(--pv-font)':'inherit'};font-size:var(--segmented-size);font-weight:var(--segmented-weight);line-height:1.2;text-align:center;padding:var(--segmented-pad-y) var(--segmented-pad-x);border:var(--segmented-border-w) solid var(--segmented-border);border-radius:var(--segmented-item-radius);background:var(--segmented-bg);color:var(--segmented-fg);cursor:pointer;transition:background var(--segmented-dur),color var(--segmented-dur),border-color var(--segmented-dur),transform var(--segmented-dur)}
+${i} + .segmented-item{margin-left:var(--segmented-overlap)}
+${i}:first-child{border-top-left-radius:var(--segmented-end-radius);border-bottom-left-radius:var(--segmented-end-radius)}
+${i}:last-child{border-top-right-radius:var(--segmented-end-radius);border-bottom-right-radius:var(--segmented-end-radius)}
+${i} input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
+${on('hover','is-hover')}{background:var(--segmented-bg-hover);color:var(--segmented-fg-hover);border-color:var(--segmented-border-hover)}
+${on('active','is-active')}{transform:scale(var(--segmented-press))}
+${i}:has(:focus-visible),${on('focus-visible','is-focus')}{z-index:2;outline:var(--segmented-ring-w) solid var(--segmented-ring);outline-offset:2px}
+${i}:has(:disabled),${on('disabled','is-disabled')}{background:var(--segmented-bg);color:var(--segmented-fg);border-color:var(--segmented-border);opacity:var(--segmented-disabled);cursor:not-allowed;transform:none}
+${b}-sm{${size(.85,.7)}}
+${b}-lg{${size(1.2,1.35)}}`;
+  },
+  text:{
+    zh:{state:'狀態',states:['一般','滑過','按下','焦點','停用'],names:{off:'未選取',on:'已選取'},label:'選項',
+      sizes:'尺寸',sm:'小',md:'一般',lg:'大',range:['日','週','月'],
+      content:'內容',exportLabel:'匯出內容',exports:['完整說明','只有 CSS','JSON 設定'],viewLabel:'檢視方式',views:['清單','圖片','地圖']},
+    en:{state:'States',states:['Default','Hover','Pressed','Focus','Disabled'],names:{off:'Off',on:'Selected'},label:'Option',
+      sizes:'Sizes',sm:'Small',md:'Default',lg:'Large',range:['Day','Week','Month'],
+      content:'Content',exportLabel:'Export',exports:['Full guide','CSS only','JSON'],viewLabel:'View',views:['List','Photos','Map']}
+  },
+  preview(lang, pane){
+    const t = this.text[lang];
+    const item = (text, attrs='', cls='') => `<label class="segmented-item ${cls}"><input type="radio" ${attrs}>${text}</label>`;
+    const matrix = `<small>${t.state}</small>${t.states.map(n=>`<small class="state">${n}</small>`).join('')}` + this.variants.map(([v])=>
+      `<small class="name">${t.names[v]}</small>` + STATE_CLASSES.map(c=>`<span class="segmented">${item(t.label, `tabindex="-1" ${v==='on'?'checked':''} ${c==='is-disabled'?'disabled':''}`, c)}</span>`).join('')).join('');
+    // off: index of a disabled option
+    const group = (name, label, options, cls='', off=-1) => `<div class="segmented ${cls}" role="radiogroup" aria-label="${label}">${options.map((o,i)=>item(o, `name="${pane}-${name}" ${i?'':'checked'} ${i===off?'disabled':''}`)).join('')}</div>`;
+    return `<div class="states">${matrix}</div>
+    <div class="line"><small>${t.sizes}</small>${group('sm',t.sm,t.range,'segmented-sm')}${group('md',t.md,t.range)}${group('lg',t.lg,t.range,'segmented-lg')}</div>
+    <div class="line"><small>${t.content}</small>${group('export',t.exportLabel,t.exports)}${group('view',t.viewLabel,t.views,'',2)}</div>`;
+  },
+  md(css){
+    return `# 分段按鈕樣式規格
+
+請依照這份規格，讓專案的所有分段按鈕（多個選項連在一起、選其中一個）使用同一套樣式。
+
+## 要做的事
+1. 把下方的 CSS 原封不動存成 segmented.css，放在專案放樣式檔的位置。如果已經有 segmented.css，就整份替換。
+2. 在全站共用的入口載入 segmented.css 一次，讓每個頁面都能使用。
+3. 把現有的分段按鈕換成下方的 HTML 寫法，並移除原本的外觀樣式。不要改變選項的文字、預設選項、功能和事件效果。
+
+## 使用時機
+- 從 2 到 5 個文字簡短的選項中選一個，而且要讓所有選項一直看得到，例如日／週／月、清單／圖片。
+- 選項更多或文字較長時用下拉選單。只有開啟和關閉兩種狀態時用開關。可以同時選多個時用核取方塊。
+
+## class
+| class | 用途 |
+| --- | --- |
+| segmented | 包住所有選項的外層 |
+| segmented-item | 每一個選項，直接放在 segmented 裡 |
+| segmented-sm、segmented-lg | 小尺寸、大尺寸，加在 segmented 旁邊；預設尺寸不用加 |
+
+## 兩種寫法
+- **選擇一個值**，例如檢視方式或篩選條件：外層用 role="radiogroup"，每個選項是 <label> 包住 <input type="radio">。同一組的 name 要相同，不同組的 name 要不同。
+- **切換下方顯示的內容**：外層用 role="tablist"，每個選項是 <button role="tab">，用 aria-selected 標示目前選項。
+
+## 規則
+- 尺寸、顏色、圓角和陰影只由 segmented.css 決定，不要在元件或頁面另外覆寫。
+- 不要直接修改 segmented.css。樣式要調整時，我會重新匯出並整份替換。
+- 字型沿用專案現有的字型，不要為分段按鈕另外載入字型。
+- 一定要有一個選項是選取狀態。選取狀態只用 checked 或 aria-selected，不要另外加 class。
+- 單選寫法監聽 change 事件，方向鍵由瀏覽器處理。
+- 分頁寫法要用程式更新 aria-selected、顯示對應的內容，並支援左右方向鍵。只有目前選項的 tabindex 是 0，其他是 -1。
+- 停用時使用 disabled 屬性，不要用 class 模擬。
+- 滑過、按下、焦點和停用的樣式都已包含在 CSS 裡，不要另外寫。
+- 外層要加 aria-label 說明這組選項的用途。
+
+## HTML 範例
+\`\`\`html
+<!-- 選擇一個值 -->
+<div class="segmented" role="radiogroup" aria-label="時間範圍">
+  <label class="segmented-item"><input type="radio" name="range" value="day" checked>日</label>
+  <label class="segmented-item"><input type="radio" name="range" value="week">週</label>
+  <label class="segmented-item"><input type="radio" name="range" value="month" disabled>月</label>
+</div>
+
+<!-- 切換下方顯示的內容 -->
+<div class="segmented segmented-sm" role="tablist" aria-label="匯出內容">
+  <button class="segmented-item" type="button" role="tab" id="tab-guide" aria-controls="panel-guide" aria-selected="true">完整說明</button>
+  <button class="segmented-item" type="button" role="tab" id="tab-css" aria-controls="panel-css" aria-selected="false" tabindex="-1">只有 CSS</button>
+</div>
+<div role="tabpanel" id="panel-guide" aria-labelledby="tab-guide">說明內容</div>
+<div role="tabpanel" id="panel-css" aria-labelledby="tab-css" hidden>CSS 內容</div>
+\`\`\`
+
+## segmented.css
+\`\`\`css
+${css}\`\`\`
+
+## 完成後請確認
+- 未選取和已選取的一般、滑過、按下、焦點和停用狀態都正常顯示。
+- 每一組同時只有一個選項是選取狀態，用滑鼠和方向鍵都能切換。
+- 專案裡沒有其他樣式覆寫這些分段按鈕。
+`;
+  }
+};
+
+const COMPONENTS = {button:BUTTON, switch:SWITCH, segmented:SEGMENTED};
 
 // Build a complete settings object, falling back to the default for anything missing or malformed.
 function clean(comp, j){
@@ -571,7 +746,7 @@ function cssExport(){
 }
 let lang = store.get('btn-studio-preview-lang')==='en' ? 'en' : 'zh';
 function renderPreview(){
-  for (const id of ['pvL','pvD']){ $(id).innerHTML = comp.preview(lang); $(id).lang = lang==='en' ? 'en' : 'zh-Hant'; }
+  for (const id of ['pvL','pvD']){ $(id).innerHTML = comp.preview(lang, id); $(id).lang = lang==='en' ? 'en' : 'zh-Hant'; }
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===lang));
 }
 
