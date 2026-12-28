@@ -4,7 +4,7 @@ A browser tool for designing a consistent set of button styles and handing them 
 
 **Live page:** https://blex01000001.github.io/ui-style-studio/
 
-![Button Style Studio with the button preview on top, settings on the left and the export on the right](docs/screenshot.png)
+![Button Style Studio with the button preview on top, settings in the middle and the export at the bottom](docs/screenshot.png)
 
 The controls and the exported instructions are in Traditional Chinese. The preview text can be switched between Chinese and English.
 
@@ -19,8 +19,8 @@ The controls and the exported instructions are in Traditional Chinese. The previ
 ## Usage
 
 1. Open the [live page](https://blex01000001.github.io/ui-style-studio/) and pick a preset (預設風格).
-2. Adjust the settings. In the color section (顏色), choose which button type you are editing.
-3. Keep the 給 Claude Code（完整說明） tab selected and click 複製 to copy.
+2. Choose a setting group on the left and adjust it on the right. In the color section (顏色), choose which button type you are editing.
+3. Keep the 完整說明 tab selected and click 複製 to copy.
 4. Paste the result into Claude Code in the project you want to style.
 
 The export asks Claude Code to save the CSS as `buttons.css`, load it once for the whole site, and move existing buttons to the new classes. To change the style later, export again and replace the whole file.

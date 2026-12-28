@@ -7,7 +7,7 @@
 <meta name="description" content="調整網頁按鈕的字型、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Nunito:wght@600;800&display=swap">
 <style>
-/* Layout: tool page — live preview on top (sticky on large screens), controls bottom left, export bottom right. */
+/* Layout: tool page — live preview on top (sticky on large screens), setting groups on the left with the chosen group's controls on the right, export at the bottom. */
 :root{color-scheme:light dark;
   --bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0c2f3d);--ink:light-dark(#06222e,#e6f4f9);
   --muted:light-dark(#4b6874,#93b3bf);--line:light-dark(#b9dbe6,#1d4a5a);--accent:#ff2e7e;
@@ -24,8 +24,26 @@ header.band{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;paddin
 main.band{padding-top:12px}
 h1{font:500 16px/1.4 var(--head);margin:0}
 header p{margin:0;color:var(--muted);font-size:13px}
-.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;align-items:start;max-width:1240px}
-@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.wrap{display:grid;grid-template-columns:clamp(220px,28%,300px) minmax(0,1fr);max-width:1240px}
+.panel.wrap{padding:0}
+.side{padding:16px;border-right:1px solid var(--line)}
+/* Tall enough for the longest group, so the export below does not jump when switching. */
+.detail{padding:16px 24px 20px;min-height:400px}
+.detail h2{font:600 15px/1.5 var(--head);margin:0}
+.detail .row,.detail .note{max-width:680px}
+.groups{display:grid;gap:4px;margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
+.groups .ui{text-align:left;border-color:transparent;background:none}
+.groups .ui:hover{border-color:var(--line)}
+.groups .ui[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.export{max-width:1240px;margin-top:24px}
+@media(max-width:640px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  .side{border-right:0;border-bottom:1px solid var(--line)}
+  .detail{padding:16px;min-height:0}
+  .groups{display:flex;flex-wrap:wrap}
+  .groups .ui{border-color:var(--line)}
+  .bar .ui{padding-inline:9px}
+}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
 details{border-top:1px solid var(--line);padding-block:10px}
 details:first-of-type{border-top:0}
@@ -68,7 +86,14 @@ select,textarea{font:inherit;font-size:16px;background:var(--panel);color:var(--
 .variants .ui{min-height:32px;padding:4px 12px}
 .variants .ui[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:280px;overflow:auto;margin:8px 0 0;white-space:pre}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+/* One joined control: only the outer corners are rounded. */
+.tabs{display:flex}
+.tabs .ui{border-radius:0;position:relative}
+.tabs .ui+.ui{margin-left:-1px}
+.tabs .ui:first-child{border-radius:10px 0 0 10px}
+.tabs .ui:last-child{border-radius:0 10px 10px 0}
+.tabs .ui:hover,.tabs .ui[aria-selected=true],.tabs .ui:focus-visible{z-index:1}
 .tabs .ui[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .note{font-size:13px;color:var(--muted);margin:8px 0 0}
 .msg{font-size:13px;color:var(--accent);min-height:1.2em;margin:6px 0 0}
@@ -89,14 +114,16 @@ pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px 
 </header>
 
 <main class="band">
+  <!-- The preview stays pinned only while the settings are on screen. -->
+  <div>
   <div class="preview">
     <section class="stage" aria-label="預覽">
       <div class="pv light" id="pvL"></div>
       <div class="pv dark" id="pvD"></div>
     </section>
   </div>
-  <div class="wrap">
-    <section class="panel" aria-label="設定">
+  <section class="panel wrap" aria-label="設定">
+    <div class="side">
       <div>
         <label for="presets" style="font:600 15px var(--head)">預設風格</label>
         <select id="presets" style="margin-top:8px"></select>
@@ -106,25 +133,29 @@ pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px 
         </div>
         <p class="msg" id="pmsg"></p>
       </div>
-      <div id="controls"></div>
-    </section>
+      <div class="groups" id="groups" role="group" aria-label="設定項目"></div>
+    </div>
+    <div class="detail" id="controls"></div>
+  </section>
+  </div>
 
-    <section class="panel" aria-label="匯出">
-      <div class="tabs" role="tablist">
-          <button class="ui" role="tab" data-t="md" aria-selected="true" type="button">給 Claude Code（完整說明）</button>
+  <section class="panel export" aria-label="匯出">
+    <div class="bar">
+      <div class="tabs" role="tablist" aria-label="匯出內容">
+        <button class="ui" role="tab" data-t="md" aria-selected="true" type="button">完整說明</button>
         <button class="ui" role="tab" data-t="css" aria-selected="false" type="button">只有 CSS</button>
         <button class="ui" role="tab" data-t="json" aria-selected="false" type="button">JSON 設定</button>
-        <button class="ui main" id="copy" type="button">複製</button>
       </div>
-      <pre id="out"></pre>
-      <p class="msg" id="cmsg"></p>
-      <details>
-        <summary>匯入 JSON 設定</summary>
-        <textarea id="imp" rows="4" placeholder="貼上之前複製的 JSON 設定"></textarea>
-        <button class="ui" id="doImp" type="button" style="margin-top:8px">套用</button>
-      </details>
-    </section>
-  </div>
+      <button class="ui main" id="copy" type="button">複製</button>
+    </div>
+    <pre id="out"></pre>
+    <p class="msg" id="cmsg"></p>
+    <details>
+      <summary>匯入 JSON 設定</summary>
+      <textarea id="imp" rows="4" placeholder="貼上之前複製的 JSON 設定"></textarea>
+      <button class="ui" id="doImp" type="button" style="margin-top:8px">套用</button>
+    </details>
+  </section>
 </main>
 
 <script>
@@ -206,6 +237,7 @@ function clean(j){
 let s = clean({});
 let tab = 'md';
 let variant = 'primary';
+let group = 0; // index of the setting group shown on the right
 const $ = id => document.getElementById(id);
 const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
 
@@ -349,9 +381,10 @@ function controlHTML(c){
     + (c.pill?`<div class="row"><span></span><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="c-pill" ${pill?'checked':''}> 膠囊形（全圓角）</label><span></span></div>`:'');
 }
 function renderControls(){
-  const was = [...$('controls').children].map(d=>d.open);
+  const [name, cs] = GROUPS[group];
   const picker = `<div class="variants" role="group" aria-label="按鈕種類">${VARIANTS.map(([v,n])=>`<button class="ui" type="button" data-v="${v}" aria-pressed="${v===variant}">${n}</button>`).join('')}</div>`;
-  $('controls').innerHTML = GROUPS.map(([g,cs],i)=>`<details ${(was[i] ?? i<4)?'open':''}><summary>${g}</summary>${cs[0].v?picker:''}${cs.map(controlHTML).join('')}</details>`).join('');
+  $('groups').innerHTML = GROUPS.map(([g],i)=>`<button class="ui" type="button" data-g="${i}" aria-pressed="${i===group}">${g}</button>`).join('');
+  $('controls').innerHTML = `<h2>${name}</h2>${cs[0].v?picker:''}${cs.map(controlHTML).join('')}`;
 }
 function renderPresets(){
   const options = names=>names.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${n.replace(/</g,'&lt;')}</option>`).join('');
@@ -384,6 +417,11 @@ renderControls(); renderPresets(); apply();
 $('lang').addEventListener('click', e=>{
   const l = e.target.closest('[data-lang]')?.dataset.lang; if (!l) return;
   lang = l; store.set('btn-studio-preview-lang', lang); renderPreview();
+});
+$('groups').addEventListener('click', e=>{
+  const g = e.target.closest('[data-g]')?.dataset.g; if (!g) return;
+  group = Number(g); renderControls();
+  $('groups').querySelector(`[data-g="${g}"]`).focus();
 });
 $('controls').addEventListener('input', e=>{
   const el = e.target;
