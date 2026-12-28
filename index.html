@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>按鈕樣式調整器</title>
+<meta name="description" content="調整網頁按鈕的字型、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Nunito:wght@600;800&display=swap">
+<style>
+/* Layout: tool page — live preview on top (sticky on large screens), controls bottom left, export bottom right. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0c2f3d);--ink:light-dark(#06222e,#e6f4f9);
+  --muted:light-dark(#4b6874,#93b3bf);--line:light-dark(#b9dbe6,#1d4a5a);--accent:#ff2e7e;
+  --ui:"Inter","Noto Sans TC",system-ui,sans-serif;--head:"Space Grotesk","Noto Sans TC",sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header.band{padding-bottom:0}
+h1{font:500 clamp(30px,4vw,44px)/1.05 var(--head);margin:0 0 6px}
+header p{margin:0;color:var(--muted);max-width:62ch}
+.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;align-items:start;max-width:1240px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+details{border-top:1px solid var(--line);padding-block:10px}
+details:first-of-type{border-top:0}
+summary{font:600 15px var(--head);cursor:pointer;padding-block:4px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;gap:8px;align-items:center;margin-top:8px;font-size:14px}
+.row label{color:var(--muted)}
+.row output{font:12px var(--mono);text-align:right;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=color]{width:100%;height:32px;border:1px solid var(--line);border-radius:6px;background:none;padding:2px}
+select,textarea{font:inherit;font-size:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ui{font:500 14px var(--ui);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer}
+.ui:hover{border-color:var(--ink)}
+.ui.main{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.ui:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.preview{max-width:1240px;margin-bottom:24px}
+/* Fixed height: the controls below must not jump while a slider resizes the buttons. */
+@media(min-width:861px) and (min-height:700px){
+  html{scroll-padding-top:380px}
+  .preview{position:sticky;top:0;z-index:1;padding-block:12px;margin-block:-12px 12px;background:var(--bg)}
+  .stage{height:340px}
+  .pv{overflow:auto;align-content:start}
+}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+@media(max-width:560px){.stage{grid-template-columns:minmax(0,1fr)}}
+.pv{padding:22px 18px;display:grid;gap:16px}
+.pv.light{background:#ffffff;color:#1b1f23}.pv.dark{background:#16191d;color:#e8eaed}
+.pv h3{margin:0;font:600 12px var(--ui);opacity:.7}
+.pv .line{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pv small{display:block;font-size:11px;opacity:.6;margin-top:4px;text-align:center}
+.cell{display:flex;flex-direction:column;align-items:center}
+pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:280px;overflow:auto;margin:8px 0 0;white-space:pre}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs .ui[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.msg{font-size:13px;color:var(--accent);min-height:1.2em;margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style id="live"></style>
+</head>
+<body>
+
+<header class="band">
+  <h1>按鈕樣式調整器</h1>
+  <p>上方即時預覽各種狀態，調整下方的設定就會立刻更新；滿意後複製 CSS 放進專案，或複製 JSON 留著下次匯入。</p>
+</header>
+
+<main class="band">
+  <div class="preview">
+    <section class="stage" aria-label="預覽">
+      <div class="pv light" id="pvL"></div>
+      <div class="pv dark" id="pvD"></div>
+    </section>
+  </div>
+  <div class="wrap">
+    <section class="panel" aria-label="設定">
+      <div>
+        <strong style="font-family:var(--head)">預設風格</strong>
+        <div class="presets" id="presets"></div>
+        <div class="presets">
+          <button class="ui" id="saveP" type="button">儲存目前為我的風格</button>
+          <button class="ui" id="reset" type="button">重設</button>
+        </div>
+        <p class="msg" id="pmsg"></p>
+      </div>
+      <div id="controls"></div>
+    </section>
+
+    <section class="panel" aria-label="匯出">
+      <div class="tabs" role="tablist">
+        <button class="ui" role="tab" data-t="css" aria-selected="true" type="button">CSS</button>
+        <button class="ui" role="tab" data-t="json" aria-selected="false" type="button">JSON 設定</button>
+        <button class="ui" role="tab" data-t="md" aria-selected="false" type="button">給 Claude Code 的說明</button>
+        <button class="ui main" id="copy" type="button">複製</button>
+      </div>
+      <pre id="out"></pre>
+      <p class="msg" id="cmsg"></p>
+      <details>
+        <summary>匯入 JSON 設定</summary>
+        <textarea id="imp" rows="4" placeholder="貼上之前複製的 JSON 設定"></textarea>
+        <button class="ui" id="doImp" type="button" style="margin-top:8px">套用</button>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+const FONTS = [
+  ['Inter','"Inter", "Noto Sans TC", system-ui, sans-serif'],
+  ['Noto Sans TC','"Noto Sans TC", system-ui, sans-serif'],
+  ['Space Grotesk','"Space Grotesk", "Noto Sans TC", sans-serif'],
+  ['Nunito','"Nunito", "Noto Sans TC", sans-serif'],
+  ['JetBrains Mono','"JetBrains Mono", ui-monospace, monospace'],
+  ['系統字體','system-ui, -apple-system, "Segoe UI", sans-serif']
+];
+const DEF = {font:0,size:15,weight:600,ls:0,upper:'none',padY:10,padX:18,gap:8,radius:8,bw:1,bs:'solid',
+  bg:'#2f6f5e',fg:'#ffffff',bc:'#2f6f5e',hbg:'#255a4c',hfg:'#ffffff',hbc:'#255a4c',lift:0,press:97,
+  shadow:1,sc:'#000000',ring:'#ff2e7e',rw:2,dur:150,dis:45};
+const PRESETS = {
+  '實心圓角':{},
+  '膠囊':{radius:999,padX:22,bg:'#3b5bdb',bc:'#3b5bdb',hbg:'#2f49b0',hbc:'#2f49b0',shadow:2,lift:1},
+  '外框':{bg:'#ffffff',fg:'#2f6f5e',bc:'#2f6f5e',hbg:'#2f6f5e',hfg:'#ffffff',hbc:'#2f6f5e',bw:2,shadow:0},
+  '幽靈':{bg:'#ffffff',fg:'#2f6f5e',bc:'#ffffff',hbg:'#e3f1ed',hfg:'#2f6f5e',hbc:'#e3f1ed',bw:0,shadow:0,weight:500},
+  '方角工業':{radius:0,upper:'uppercase',ls:.08,size:13,weight:700,bg:'#f2b705',fg:'#111111',bc:'#111111',hbg:'#111111',hfg:'#f2b705',hbc:'#111111',bw:2,shadow:0,font:2},
+  '主控台':{font:4,radius:2,bg:'#0b1a12',fg:'#39ff88',bc:'#39ff88',hbg:'#39ff88',hfg:'#0b1a12',hbc:'#39ff88',bw:1,shadow:0,weight:400,size:14}
+};
+const GROUPS = [
+  ['文字',[
+    {k:'font',l:'字型',t:'sel',o:FONTS.map(f=>f[0])},
+    {k:'size',l:'字級',t:'r',min:11,max:24,step:1,u:'px'},
+    {k:'weight',l:'粗細',t:'r',min:300,max:800,step:100,u:''},
+    {k:'ls',l:'字距',t:'r',min:-.02,max:.2,step:.01,u:'em'},
+    {k:'upper',l:'英文大寫',t:'sel',o:['none','uppercase'],ol:['不轉換','全大寫']}]],
+  ['間距',[
+    {k:'padY',l:'上下內距',t:'r',min:2,max:24,step:1,u:'px'},
+    {k:'padX',l:'左右內距',t:'r',min:4,max:48,step:1,u:'px'},
+    {k:'gap',l:'圖示間距',t:'r',min:0,max:16,step:1,u:'px'}]],
+  ['外框與圓角',[
+    {k:'radius',l:'圓角',t:'r',min:0,max:40,step:1,u:'px',pill:true},
+    {k:'bw',l:'框線粗細',t:'r',min:0,max:4,step:1,u:'px'},
+    {k:'bs',l:'框線樣式',t:'sel',o:['solid','dashed','dotted'],ol:['實線','虛線','點線']}]],
+  ['顏色',[
+    {k:'bg',l:'背景',t:'c'},{k:'fg',l:'文字',t:'c'},{k:'bc',l:'框線',t:'c'},
+    {k:'hbg',l:'滑過背景',t:'c'},{k:'hfg',l:'滑過文字',t:'c'},{k:'hbc',l:'滑過框線',t:'c'}]],
+  ['陰影與互動',[
+    {k:'shadow',l:'陰影',t:'r',min:0,max:3,step:1,u:''},
+    {k:'sc',l:'陰影顏色',t:'c'},
+    {k:'lift',l:'滑過上浮',t:'r',min:0,max:4,step:1,u:'px'},
+    {k:'press',l:'按下縮放',t:'r',min:90,max:100,step:1,u:'%'},
+    {k:'ring',l:'焦點外框色',t:'c'},
+    {k:'rw',l:'焦點外框粗',t:'r',min:1,max:4,step:1,u:'px'},
+    {k:'dur',l:'動畫時間',t:'r',min:0,max:400,step:10,u:'ms'},
+    {k:'dis',l:'停用透明度',t:'r',min:20,max:80,step:5,u:'%'}]]
+];
+
+let s = {...DEF};
+let tab = 'css';
+const $ = id => document.getElementById(id);
+const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
+
+const saved = store.get('btn-studio-state'); if (saved) s = {...DEF,...saved};
+let mine = store.get('btn-studio-mine') || {};
+
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255}, ${n>>8&255}, ${n&255}, ${a})`}
+function shadowOf(lv){return ['none',`0 1px 2px ${rgba(s.sc,.18)}`,`0 2px 6px ${rgba(s.sc,.22)}`,`0 6px 16px ${rgba(s.sc,.26)}`][lv]}
+function shadowHover(lv){return lv?['',`0 2px 4px ${rgba(s.sc,.22)}`,`0 4px 10px ${rgba(s.sc,.26)}`,`0 10px 24px ${rgba(s.sc,.3)}`][lv]:'none'}
+
+function vars(){
+  return {
+    '--btn-font':FONTS[s.font][1],'--btn-size':s.size+'px','--btn-weight':s.weight,'--btn-letter':s.ls+'em','--btn-case':s.upper,
+    '--btn-pad-y':s.padY+'px','--btn-pad-x':s.padX+'px','--btn-gap':s.gap+'px','--btn-radius':s.radius+'px',
+    '--btn-border-w':s.bw+'px','--btn-border-style':s.bs,'--btn-bg':s.bg,'--btn-fg':s.fg,'--btn-border':s.bc,
+    '--btn-bg-hover':s.hbg,'--btn-fg-hover':s.hfg,'--btn-border-hover':s.hbc,
+    '--btn-shadow':shadowOf(s.shadow),'--btn-shadow-hover':shadowHover(s.shadow),
+    '--btn-lift':(-s.lift)+'px','--btn-press':(s.press/100),'--btn-ring':s.ring,'--btn-ring-w':s.rw+'px',
+    '--btn-dur':s.dur+'ms','--btn-disabled':(s.dis/100)
+  };
+}
+function rules(sel, scope){
+  const p = scope ? scope+' ' : '';
+  const b = p+sel;
+  return `${b}{display:inline-flex;align-items:center;justify-content:center;gap:var(--btn-gap);font-family:var(--btn-font);font-size:var(--btn-size);font-weight:var(--btn-weight);letter-spacing:var(--btn-letter);text-transform:var(--btn-case);line-height:1.2;padding:var(--btn-pad-y) var(--btn-pad-x);border-radius:var(--btn-radius);border:var(--btn-border-w) var(--btn-border-style) var(--btn-border);background:var(--btn-bg);color:var(--btn-fg);box-shadow:var(--btn-shadow);cursor:pointer;transition:background var(--btn-dur),color var(--btn-dur),border-color var(--btn-dur),box-shadow var(--btn-dur),transform var(--btn-dur)}
+${b}:hover,${b}.is-hover{background:var(--btn-bg-hover);color:var(--btn-fg-hover);border-color:var(--btn-border-hover);box-shadow:var(--btn-shadow-hover);transform:translateY(var(--btn-lift))}
+${b}:active,${b}.is-active{transform:scale(var(--btn-press))}
+${b}:focus-visible,${b}.is-focus{outline:var(--btn-ring-w) solid var(--btn-ring);outline-offset:2px}
+${b}:disabled,${b}.is-disabled{opacity:var(--btn-disabled);cursor:not-allowed;transform:none;box-shadow:none}
+${b}:disabled:hover{background:var(--btn-bg);color:var(--btn-fg);border-color:var(--btn-border)}
+${p}.btn-sm{--btn-size:${Math.round(s.size*.85)}px;--btn-pad-y:${Math.round(s.padY*.7)}px;--btn-pad-x:${Math.round(s.padX*.7)}px}
+${p}.btn-lg{--btn-size:${Math.round(s.size*1.2)}px;--btn-pad-y:${Math.round(s.padY*1.35)}px;--btn-pad-x:${Math.round(s.padX*1.35)}px}`;
+}
+function cssExport(){
+  const v = Object.entries(vars()).map(([k,x])=>`  ${k}: ${x};`).join('\n');
+  return `/* 按鈕樣式（由按鈕樣式調整器產生） */\n:root {\n${v}\n}\n\n` + rules('.btn').replace(/;(?=[a-z-]+:)/g,';\n  ').replace(/\{/g,' {\n  ').replace(/\}/g,'\n}\n');
+}
+function mdExport(){
+  return `## 按鈕樣式規則
+- 按鈕樣式定義在 buttons.css（由按鈕樣式調整器產生），請在所有頁面引用它
+- 所有按鈕使用 class="btn"；小尺寸加 btn-sm，大尺寸加 btn-lg
+- 不要在元件中另外寫按鈕的顏色、圓角、內距或陰影；需要調整時修改 :root 的 --btn-* 變數
+- 按鈕內有圖示時，圖示與文字直接放在 <button class="btn"> 內，間距由 --btn-gap 控制
+- 停用狀態使用 disabled 屬性，不要用額外的 class 模擬
+- 我會用調整器重新匯出並整份替換 buttons.css，請不要直接修改這個檔案
+
+目前設定：字型 ${FONTS[s.font][0]}、字級 ${s.size}px、圓角 ${s.radius>=999?'膠囊':s.radius+'px'}、背景 ${s.bg}、文字 ${s.fg}`;
+}
+
+const ICON = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+function preview(){
+  const st = [['一般',''],['滑過','is-hover'],['按下','is-hover is-active'],['焦點','is-focus'],['停用','is-disabled']];
+  return `<h3>狀態</h3><div class="line">${st.map(([n,c])=>`<div class="cell"><button class="btn ${c}" type="button" tabindex="-1" ${c==='is-disabled'?'disabled':''}>儲存</button><small>${n}</small></div>`).join('')}</div>
+  <h3>尺寸</h3><div class="line"><button class="btn btn-sm" type="button">小按鈕</button><button class="btn" type="button">一般按鈕</button><button class="btn btn-lg" type="button">大按鈕</button></div>
+  <h3>內容</h3><div class="line"><button class="btn" type="button">下一步 ${ICON}</button><button class="btn" type="button">Export CSV</button><button class="btn" type="button">確認送出設計變更</button></div>`;
+}
+
+function controlHTML(c){
+  const v = s[c.k];
+  if (c.t==='sel') return `<div class="row"><label for="c-${c.k}">${c.l}</label><select id="c-${c.k}" data-k="${c.k}">${c.o.map((o,i)=>`<option value="${c.k==='font'?i:o}" ${String(c.k==='font'?i:o)===String(v)?'selected':''}>${c.ol?c.ol[i]:o}</option>`).join('')}</select><span></span></div>`;
+  if (c.t==='c') return `<div class="row"><label for="c-${c.k}">${c.l}</label><input type="color" id="c-${c.k}" data-k="${c.k}" value="${v}"><output>${v}</output></div>`;
+  const pill = c.pill && v>=999;
+  return `<div class="row"><label for="c-${c.k}">${c.l}</label><input type="range" id="c-${c.k}" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${pill?c.max:v}" ${pill?'disabled':''}><output>${pill?'膠囊':v+c.u}</output></div>`
+    + (c.pill?`<div class="row"><span></span><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="c-pill" ${pill?'checked':''}> 膠囊形（全圓角）</label><span></span></div>`:'');
+}
+function renderControls(){
+  $('controls').innerHTML = GROUPS.map(([g,cs],i)=>`<details ${i<4?'open':''}><summary>${g}</summary>${cs.map(controlHTML).join('')}</details>`).join('');
+}
+function renderPresets(){
+  const all = {...PRESETS,...mine};
+  $('presets').innerHTML = Object.keys(all).map(n=>`<button class="ui" type="button" data-p="${n.replace(/"/g,'&quot;')}">${n.replace(/</g,'&lt;')}</button>`).join('');
+}
+function apply(){
+  const v = Object.entries(vars()).map(([k,x])=>`${k}:${x}`).join(';');
+  $('live').textContent = `.pv{${v}}\n` + rules('.btn','.pv');
+  out();
+  store.set('btn-studio-state', s);
+}
+function out(){
+  $('out').textContent = tab==='css' ? cssExport() : tab==='json' ? JSON.stringify(s,null,2) : mdExport();
+}
+
+$('pvL').innerHTML = preview(); $('pvD').innerHTML = preview();
+renderControls(); renderPresets(); apply();
+
+$('controls').addEventListener('input', e=>{
+  const el = e.target;
+  if (el.id==='c-pill'){ s.radius = el.checked ? 999 : DEF.radius; renderControls(); apply(); return; }
+  const k = el.dataset.k; if (!k) return;
+  s[k] = (el.type==='color'||k==='upper'||k==='bs') ? el.value : Number(el.value);
+  const o = el.parentElement.querySelector('output');
+  if (o){ const c = GROUPS.flatMap(g=>g[1]).find(c=>c.k===k); o.textContent = el.type==='color' ? el.value : el.value + (c.u||''); }
+  apply();
+});
+$('presets').addEventListener('click', e=>{
+  const n = e.target.closest('[data-p]')?.dataset.p; if (!n) return;
+  s = {...DEF,...(PRESETS[n]||mine[n])}; renderControls(); apply();
+  $('pmsg').textContent = `已套用「${n}」`;
+});
+$('saveP').addEventListener('click', ()=>{
+  let i = 1; while (mine['我的風格 '+i]) i++;
+  mine['我的風格 '+i] = {...s}; store.set('btn-studio-mine', mine); renderPresets();
+  $('pmsg').textContent = `已儲存為「我的風格 ${i}」（只存在這個瀏覽器）`;
+});
+$('reset').addEventListener('click', ()=>{ s = {...DEF}; renderControls(); apply(); $('pmsg').textContent = '已重設'; });
+document.querySelector('.tabs').addEventListener('click', e=>{
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  tab = b.dataset.t;
+  document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected', x===b));
+  out(); $('cmsg').textContent='';
+});
+$('copy').addEventListener('click', ()=>{
+  const t = $('out').textContent;
+  const sel = ()=>{ const r=document.createRange(); r.selectNodeContents($('out')); const g=getSelection(); g.removeAllRanges(); g.addRange(r); $('cmsg').textContent='無法自動複製，已幫你選取內容，請按 Ctrl+C'; };
+  try { navigator.clipboard.writeText(t).then(()=>$('cmsg').textContent='已複製', sel); } catch(e){ sel(); }
+});
+$('doImp').addEventListener('click', ()=>{
+  try { const j = JSON.parse($('imp').value); if (typeof j!=='object'||!j) throw 0;
+    s = {...DEF}; for (const k in DEF) if (k in j) s[k] = j[k];
+    renderControls(); apply(); $('cmsg').textContent='已套用匯入的設定';
+  } catch(e){ $('cmsg').textContent='JSON 格式不正確，請貼上從這裡複製的設定'; }
+});
+}
+</script>
+
+</body></html>
