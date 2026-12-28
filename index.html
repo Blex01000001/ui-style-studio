@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>按鈕樣式調整器</title>
+<title>Button Style Studio</title>
 <meta name="description" content="調整網頁按鈕的字型、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -16,9 +16,10 @@
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);overflow-x:clip;margin:0}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-header.band{padding-bottom:0}
-h1{font:500 clamp(30px,4vw,44px)/1.05 var(--head);margin:0 0 6px}
-header p{margin:0;color:var(--muted);max-width:62ch}
+header.band{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding-block:12px 0}
+main.band{padding-top:12px}
+h1{font:500 16px/1.4 var(--head);margin:0}
+header p{margin:0;color:var(--muted);font-size:13px}
 .wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;align-items:start;max-width:1240px}
 @media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
@@ -64,8 +65,8 @@ pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px 
 <body>
 
 <header class="band">
-  <h1>按鈕樣式調整器</h1>
-  <p>上方即時預覽各種狀態，調整下方的設定就會立刻更新；滿意後複製 CSS 放進專案，或複製 JSON 留著下次匯入。</p>
+  <h1 lang="en">Button Style Studio</h1>
+  <p>調整下方設定，預覽會即時更新；滿意後複製 CSS 或 JSON。</p>
 </header>
 
 <main class="band">
