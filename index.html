@@ -16,8 +16,12 @@
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);overflow-x:clip;margin:0}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-header.band{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding-block:12px 0}
-main.band{padding-top:12px}
+header.band{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding-block:8px 0}
+.lang{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.lang .ui{font-size:13px;min-height:28px;padding:3px 10px}
+.lang .ui[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+@media(max-width:860px){header p{order:1;flex-basis:100%}}
+main.band{padding-top:8px}
 h1{font:500 16px/1.4 var(--head);margin:0}
 header p{margin:0;color:var(--muted);font-size:13px}
 .wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;align-items:start;max-width:1240px}
@@ -67,6 +71,11 @@ pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px 
 <header class="band">
   <h1 lang="en">Button Style Studio</h1>
   <p>調整下方設定，預覽會即時更新；滿意後複製 CSS 或 JSON。</p>
+  <div class="lang" id="lang" role="group" aria-label="預覽文字語言">
+    <span>預覽文字</span>
+    <button class="ui" type="button" data-lang="zh" aria-pressed="true">中文</button>
+    <button class="ui" type="button" data-lang="en" aria-pressed="false" lang="en">English</button>
+  </div>
 </header>
 
 <main class="band">
@@ -210,11 +219,25 @@ function mdExport(){
 }
 
 const ICON = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const PREVIEW_TEXT = {
+  zh:{state:'狀態',states:['一般','滑過','按下','焦點','停用'],save:'儲存',
+    sizes:'尺寸',sm:'小按鈕',md:'一般按鈕',lg:'大按鈕',
+    content:'內容',next:'下一步',csv:'匯出 CSV',submit:'確認送出設計變更'},
+  en:{state:'States',states:['Default','Hover','Pressed','Focus','Disabled'],save:'Save',
+    sizes:'Sizes',sm:'Small',md:'Default',lg:'Large',
+    content:'Content',next:'Next',csv:'Export CSV',submit:'Submit design changes'}
+};
+let lang = store.get('btn-studio-preview-lang')==='en' ? 'en' : 'zh';
+const STATE_CLASSES = ['','is-hover','is-hover is-active','is-focus','is-disabled'];
 function preview(){
-  const st = [['一般',''],['滑過','is-hover'],['按下','is-hover is-active'],['焦點','is-focus'],['停用','is-disabled']];
-  return `<h3>狀態</h3><div class="line">${st.map(([n,c])=>`<div class="cell"><button class="btn ${c}" type="button" tabindex="-1" ${c==='is-disabled'?'disabled':''}>儲存</button><small>${n}</small></div>`).join('')}</div>
-  <h3>尺寸</h3><div class="line"><button class="btn btn-sm" type="button">小按鈕</button><button class="btn" type="button">一般按鈕</button><button class="btn btn-lg" type="button">大按鈕</button></div>
-  <h3>內容</h3><div class="line"><button class="btn" type="button">下一步 ${ICON}</button><button class="btn" type="button">Export CSV</button><button class="btn" type="button">確認送出設計變更</button></div>`;
+  const t = PREVIEW_TEXT[lang];
+  return `<h3>${t.state}</h3><div class="line">${STATE_CLASSES.map((c,i)=>`<div class="cell"><button class="btn ${c}" type="button" tabindex="-1" ${c==='is-disabled'?'disabled':''}>${t.save}</button><small>${t.states[i]}</small></div>`).join('')}</div>
+  <h3>${t.sizes}</h3><div class="line"><button class="btn btn-sm" type="button">${t.sm}</button><button class="btn" type="button">${t.md}</button><button class="btn btn-lg" type="button">${t.lg}</button></div>
+  <h3>${t.content}</h3><div class="line"><button class="btn" type="button">${t.next} ${ICON}</button><button class="btn" type="button">${t.csv}</button><button class="btn" type="button">${t.submit}</button></div>`;
+}
+function renderPreview(){
+  for (const id of ['pvL','pvD']){ $(id).innerHTML = preview(); $(id).lang = lang==='en' ? 'en' : 'zh-Hant'; }
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===lang));
 }
 
 function controlHTML(c){
@@ -242,9 +265,13 @@ function out(){
   $('out').textContent = tab==='css' ? cssExport() : tab==='json' ? JSON.stringify(s,null,2) : mdExport();
 }
 
-$('pvL').innerHTML = preview(); $('pvD').innerHTML = preview();
+renderPreview();
 renderControls(); renderPresets(); apply();
 
+$('lang').addEventListener('click', e=>{
+  const l = e.target.closest('[data-lang]')?.dataset.lang; if (!l) return;
+  lang = l; store.set('btn-studio-preview-lang', lang); renderPreview();
+});
 $('controls').addEventListener('input', e=>{
   const el = e.target;
   if (el.id==='c-pill'){ s.radius = el.checked ? 999 : DEF.radius; renderControls(); apply(); return; }
