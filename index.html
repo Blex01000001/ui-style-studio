@@ -98,8 +98,8 @@ pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px 
   <div class="wrap">
     <section class="panel" aria-label="設定">
       <div>
-        <strong style="font-family:var(--head)">預設風格</strong>
-        <div class="presets" id="presets"></div>
+        <label for="presets" style="font:600 15px var(--head)">預設風格</label>
+        <select id="presets" style="margin-top:8px"></select>
         <div class="presets">
           <button class="ui" id="saveP" type="button">儲存目前為我的風格</button>
           <button class="ui" id="reset" type="button">重設</button>
@@ -324,6 +324,7 @@ const PREVIEW_TEXT = {
     sizes:'Sizes',sm:'Small',md:'Default',lg:'Large',
     content:'Content',next:'Next',csv:'Export CSV',submit:'Submit design changes'}
 };
+let picked = ''; // name of the last style chosen or saved
 let lang = store.get('btn-studio-preview-lang')==='en' ? 'en' : 'zh';
 const STATE_CLASSES = ['','is-hover','is-hover is-active','is-focus','is-disabled'];
 function preview(){
@@ -353,14 +354,25 @@ function renderControls(){
   $('controls').innerHTML = GROUPS.map(([g,cs],i)=>`<details ${(was[i] ?? i<4)?'open':''}><summary>${g}</summary>${cs[0].v?picker:''}${cs.map(controlHTML).join('')}</details>`).join('');
 }
 function renderPresets(){
-  const all = {...PRESETS,...mine};
-  $('presets').innerHTML = Object.keys(all).map(n=>`<button class="ui" type="button" data-p="${n.replace(/"/g,'&quot;')}">${n.replace(/</g,'&lt;')}</button>`).join('');
+  const options = names=>names.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${n.replace(/</g,'&lt;')}</option>`).join('');
+  const saved = Object.keys(mine);
+  $('presets').innerHTML = '<option value="" disabled hidden>自訂（尚未儲存）</option>'
+    + `<optgroup label="內建風格">${options(Object.keys(PRESETS))}</optgroup>`
+    + (saved.length?`<optgroup label="我的風格">${options(saved)}</optgroup>`:'');
+  syncPreset();
+}
+// Show the style that matches the current settings. The last picked one wins when several are identical.
+function syncPreset(){
+  const now = JSON.stringify(clean(s)), all = {...PRESETS,...mine};
+  const same = n=>all[n] && JSON.stringify(clean(all[n]))===now;
+  $('presets').value = same(picked) ? picked : Object.keys(all).find(same) ?? '';
 }
 function apply(){
   const v = Object.entries(vars()).map(([k,x])=>`${k}:${x}`).join(';');
   $('live').textContent = `.pv{--btn-font:${FONTS[s.font][1]};${v}}\n` + rules('.pv');
   out();
   store.set('btn-studio-state', s);
+  syncPreset();
 }
 function out(){
   $('out').textContent = tab==='css' ? cssExport() : tab==='json' ? JSON.stringify(s,null,2) : mdExport();
@@ -388,14 +400,14 @@ $('controls').addEventListener('click', e=>{
   variant = v; renderControls();
   $('controls').querySelector(`[data-v="${v}"]`).focus();
 });
-$('presets').addEventListener('click', e=>{
-  const n = e.target.closest('[data-p]')?.dataset.p; if (!n) return;
+$('presets').addEventListener('change', e=>{
+  const n = picked = e.target.value;
   s = clean(PRESETS[n]||mine[n]); renderControls(); apply();
   $('pmsg').textContent = `已套用「${n}」`;
 });
 $('saveP').addEventListener('click', ()=>{
   let i = 1; while (mine['我的風格 '+i]) i++;
-  mine['我的風格 '+i] = clean(s); store.set('btn-studio-mine', mine); renderPresets();
+  mine['我的風格 '+i] = clean(s); store.set('btn-studio-mine', mine); picked = '我的風格 '+i; renderPresets();
   $('pmsg').textContent = `已儲存為「我的風格 ${i}」（只存在這個瀏覽器）`;
 });
 $('reset').addEventListener('click', ()=>{ s = clean({}); renderControls(); apply(); $('pmsg').textContent = '已重設'; });
