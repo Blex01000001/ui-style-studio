@@ -151,7 +151,10 @@ pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px 
       </div>
       <button class="ui main" id="copy" type="button">複製</button>
     </div>
-    <pre id="out"></pre>
+    <details id="outBox">
+      <summary>查看內容</summary>
+      <pre id="out"></pre>
+    </details>
     <p class="msg" id="cmsg"></p>
     <details>
       <summary>匯入 JSON 設定</summary>
@@ -460,7 +463,7 @@ document.querySelector('.tabs').addEventListener('click', e=>{
 });
 $('copy').addEventListener('click', ()=>{
   const t = $('out').textContent;
-  const sel = ()=>{ const r=document.createRange(); r.selectNodeContents($('out')); const g=getSelection(); g.removeAllRanges(); g.addRange(r); $('cmsg').textContent='無法自動複製，已幫你選取內容，請按 Ctrl+C'; };
+  const sel = ()=>{ $('outBox').open=true; const r=document.createRange(); r.selectNodeContents($('out')); const g=getSelection(); g.removeAllRanges(); g.addRange(r); $('cmsg').textContent='無法自動複製，已幫你選取內容，請按 Ctrl+C'; };
   try { navigator.clipboard.writeText(t).then(()=>$('cmsg').textContent='已複製', sel); } catch(e){ sel(); }
 });
 $('doImp').addEventListener('click', ()=>{
