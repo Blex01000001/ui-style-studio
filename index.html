@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Button Style Studio</title>
-<meta name="description" content="調整網頁按鈕的字型、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
+<meta name="description" content="調整網頁按鈕與狀態切換按鈕的尺寸、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Nunito:wght@600;800&display=swap">
 <style>
-/* Layout: tool page — live preview on top (sticky on large screens), setting groups on the left with the chosen group's controls on the right, export at the bottom. */
+/* Layout: tool page — live preview on top (sticky on large screens), then components, presets with setting groups, and the chosen group's controls from left to right, export at the bottom. */
 :root{color-scheme:light dark;
   --bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0c2f3d);--ink:light-dark(#06222e,#e6f4f9);
   --muted:light-dark(#4b6874,#93b3bf);--line:light-dark(#b9dbe6,#1d4a5a);--accent:#ff2e7e;
@@ -24,18 +24,27 @@ header.band{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;paddin
 main.band{padding-top:12px}
 h1{font:500 16px/1.4 var(--head);margin:0}
 header p{margin:0;color:var(--muted);font-size:13px}
-.wrap{display:grid;grid-template-columns:clamp(220px,28%,300px) minmax(0,1fr);max-width:1240px}
+.wrap{display:grid;grid-template-columns:168px clamp(220px,26%,300px) minmax(0,1fr);max-width:1240px}
 .panel.wrap{padding:0}
-.side{padding:16px;border-right:1px solid var(--line)}
+.side,.components{padding:16px;border-right:1px solid var(--line)}
+.side-title{display:block;font:600 15px/1.5 var(--head);margin:0}
+.components .list{display:grid;gap:4px;margin-top:8px}
 /* Tall enough for the longest group, so the export below does not jump when switching. */
 .detail{padding:16px 24px 20px;min-height:400px}
 .detail h2{font:600 15px/1.5 var(--head);margin:0}
 .detail .row,.detail .note{max-width:680px}
 .groups{display:grid;gap:4px;margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
-.groups .ui{text-align:left;border-color:transparent;background:none}
-.groups .ui:hover{border-color:var(--line)}
-.groups .ui[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.groups .ui,.components .ui{text-align:left;border-color:transparent;background:none}
+.groups .ui:hover,.components .ui:hover{border-color:var(--line)}
+.groups .ui[aria-pressed=true],.components .ui[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 .export{max-width:1240px;margin-top:24px}
+/* Not enough room for three columns: components become a row above the rest. */
+@media(max-width:900px){
+  .wrap{grid-template-columns:clamp(220px,34%,300px) minmax(0,1fr)}
+  .components{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--line)}
+  .components .list{display:flex;flex-wrap:wrap}
+  .components .ui{border-color:var(--line)}
+}
 @media(max-width:640px){
   .wrap{grid-template-columns:minmax(0,1fr)}
   .side{border-right:0;border-bottom:1px solid var(--line)}
@@ -82,6 +91,9 @@ select,textarea{font:inherit;font-size:16px;background:var(--panel);color:var(--
   .states .state{justify-self:start}.states .name{justify-self:center}
   .pv .line small{width:100%}
 }
+/* The state table shows fixed states, so its switches must not flip when clicked. */
+.states .switch{pointer-events:none}
+.pv .line .switch-label{margin-right:14px}
 .variants{display:flex;gap:6px;margin-top:8px}
 .variants .ui{min-height:32px;padding:4px 12px}
 .variants .ui[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
@@ -123,9 +135,13 @@ pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px 
     </section>
   </div>
   <section class="panel wrap" aria-label="設定">
+    <div class="components">
+      <h2 class="side-title">元件</h2>
+      <div class="list" id="components" role="group" aria-label="元件"></div>
+    </div>
     <div class="side">
       <div>
-        <label for="presets" style="font:600 15px var(--head)">預設風格</label>
+        <label for="presets" class="side-title">預設風格</label>
         <select id="presets" style="margin-top:8px"></select>
         <div class="presets">
           <button class="ui" id="saveP" type="button">儲存目前為我的風格</button>
@@ -168,128 +184,126 @@ const FONTS = [
   ['JetBrains Mono','"JetBrains Mono", ui-monospace, monospace'],
   ['系統字體','system-ui, -apple-system, "Segoe UI", sans-serif']
 ];
-const VARIANTS = [['primary','主要'],['secondary','次要'],['danger','危險']];
 function colors(bg,fg,bc,hbg,hfg,hbc){return {bg,fg,bc,hbg,hfg,hbc}}
-// The primary colors sit at the top level, so settings saved before the other variants existed still load.
-const DEF = {font:0,size:15,weight:600,ls:0,upper:'none',padY:10,padX:18,gap:8,radius:8,bw:1,bs:'solid',
-  bg:'#2f6f5e',fg:'#ffffff',bc:'#2f6f5e',hbg:'#255a4c',hfg:'#ffffff',hbc:'#255a4c',lift:0,press:97,
-  shadow:1,sc:'#000000',ring:'#ff2e7e',rw:2,dur:150,dis:45,
-  secondary:colors('#ffffff','#2f6f5e','#2f6f5e','#e3f1ed','#255a4c','#255a4c'),
-  danger:colors('#c92a2a','#ffffff','#c92a2a','#a51f1f','#ffffff','#a51f1f')};
-const PRESETS = {
-  '實心圓角':{},
-  '膠囊':{radius:999,padX:22,bg:'#3b5bdb',bc:'#3b5bdb',hbg:'#2f49b0',hbc:'#2f49b0',shadow:2,lift:1,
-    secondary:colors('#ffffff','#3b5bdb','#3b5bdb','#e7ecfd','#2f49b0','#2f49b0')},
-  '外框':{bg:'#ffffff',fg:'#2f6f5e',bc:'#2f6f5e',hbg:'#2f6f5e',hfg:'#ffffff',hbc:'#2f6f5e',bw:2,shadow:0,
-    secondary:colors('#ffffff','#495057','#adb5bd','#f1f3f5','#212529','#868e96'),
-    danger:colors('#ffffff','#c92a2a','#c92a2a','#c92a2a','#ffffff','#c92a2a')},
-  '幽靈':{bg:'#ffffff',fg:'#2f6f5e',bc:'#ffffff',hbg:'#e3f1ed',hfg:'#2f6f5e',hbc:'#e3f1ed',bw:0,shadow:0,weight:500,
-    secondary:colors('#ffffff','#495057','#ffffff','#f1f3f5','#212529','#f1f3f5'),
-    danger:colors('#ffffff','#c92a2a','#ffffff','#fdecec','#a51f1f','#fdecec')},
-  '方角工業':{radius:0,upper:'uppercase',ls:.08,size:13,weight:700,bg:'#f2b705',fg:'#111111',bc:'#111111',hbg:'#111111',hfg:'#f2b705',hbc:'#111111',bw:2,shadow:0,font:2,
-    secondary:colors('#ffffff','#111111','#111111','#111111','#ffffff','#111111'),
-    danger:colors('#c92a2a','#ffffff','#111111','#111111','#ff8787','#111111')},
-  '主控台':{font:4,radius:2,bg:'#0b1a12',fg:'#39ff88',bc:'#39ff88',hbg:'#39ff88',hfg:'#0b1a12',hbc:'#39ff88',bw:1,shadow:0,weight:400,size:14,
-    secondary:colors('#0b1a12','#9fb8a8','#4f6b5a','#1a3325','#d5e8dc','#9fb8a8'),
-    danger:colors('#1f0b0b','#ff6b6b','#ff6b6b','#ff6b6b','#1f0b0b','#ff6b6b')}
-};
-const GROUPS = [
-  ['文字',[
-    {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
-    {k:'size',l:'字級',t:'r',min:11,max:24,step:1,u:'px'},
-    {k:'weight',l:'粗細',t:'r',min:300,max:800,step:100,u:''},
-    {k:'ls',l:'字距',t:'r',min:-.02,max:.2,step:.01,u:'em'},
-    {k:'upper',l:'英文大寫',t:'sel',o:['none','uppercase'],ol:['不轉換','全大寫']}]],
-  ['間距',[
-    {k:'padY',l:'上下內距',t:'r',min:2,max:24,step:1,u:'px'},
-    {k:'padX',l:'左右內距',t:'r',min:4,max:48,step:1,u:'px'},
-    {k:'gap',l:'圖示間距',t:'r',min:0,max:16,step:1,u:'px'}]],
-  ['外框與圓角',[
-    {k:'radius',l:'圓角',t:'r',min:0,max:40,step:1,u:'px',pill:true},
-    {k:'bw',l:'框線粗細',t:'r',min:0,max:4,step:1,u:'px'},
-    {k:'bs',l:'框線樣式',t:'sel',o:['solid','dashed','dotted'],ol:['實線','虛線','點線']}]],
-  ['顏色',[
-    {k:'bg',l:'背景',t:'c',v:1},{k:'fg',l:'文字',t:'c',v:1},{k:'bc',l:'框線',t:'c',v:1},
-    {k:'hbg',l:'滑過背景',t:'c',v:1},{k:'hfg',l:'滑過文字',t:'c',v:1},{k:'hbc',l:'滑過框線',t:'c',v:1}]],
-  ['陰影與互動',[
-    {k:'shadow',l:'陰影',t:'r',min:0,max:3,step:1,u:''},
-    {k:'sc',l:'陰影顏色',t:'c'},
-    {k:'lift',l:'滑過上浮',t:'r',min:0,max:4,step:1,u:'px'},
-    {k:'press',l:'按下縮放',t:'r',min:90,max:100,step:1,u:'%'},
-    {k:'ring',l:'焦點外框色',t:'c'},
-    {k:'rw',l:'焦點外框粗',t:'r',min:1,max:4,step:1,u:'px'},
-    {k:'dur',l:'動畫時間',t:'r',min:0,max:400,step:10,u:'ms'},
-    {k:'dis',l:'停用透明度',t:'r',min:20,max:80,step:5,u:'%'}]]
-];
-
-// Build a complete settings object, falling back to the default for anything missing or malformed.
-function clean(j){
-  const pick = (def, src) => Object.fromEntries(Object.entries(def).map(([k,d])=>{
-    const v = src?.[k];
-    if (typeof d==='object') return [k, pick(d, v)];
-    const opts = k==='upper'||k==='bs' ? GROUPS.flatMap(g=>g[1]).find(c=>c.k===k).o : null;
-    const ok = k==='font' ? !!FONTS[v] : opts ? opts.includes(v)
-      : typeof d==='number' ? Number.isFinite(v) : /^#[0-9a-f]{6}$/i.test(v);
-    return [k, ok ? v : d];
-  }));
-  return pick(DEF, j);
-}
-let s = clean({});
-let tab = 'md';
-let variant = 'primary';
-let group = 0; // index of the setting group shown on the right
-const $ = id => document.getElementById(id);
-const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
-
-const saved = store.get('btn-studio-state'); if (saved) s = clean(saved);
-let mine = store.get('btn-studio-mine') || {};
-
+function switchColors(bg,bc,tc,hbg,hbc){return {bg,bc,tc,hbg,hbc}}
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255}, ${n>>8&255}, ${n&255}, ${a})`}
-function shadowOf(lv){return ['none',`0 1px 2px ${rgba(s.sc,.18)}`,`0 2px 6px ${rgba(s.sc,.22)}`,`0 6px 16px ${rgba(s.sc,.26)}`][lv]}
-function shadowHover(lv){return lv?['',`0 2px 4px ${rgba(s.sc,.22)}`,`0 4px 10px ${rgba(s.sc,.26)}`,`0 10px 24px ${rgba(s.sc,.3)}`][lv]:'none'}
+function shadowOf(s){return ['none',`0 1px 2px ${rgba(s.sc,.18)}`,`0 2px 6px ${rgba(s.sc,.22)}`,`0 6px 16px ${rgba(s.sc,.26)}`][s.shadow]}
+function shadowHover(s){return ['none',`0 2px 4px ${rgba(s.sc,.22)}`,`0 4px 10px ${rgba(s.sc,.26)}`,`0 10px 24px ${rgba(s.sc,.3)}`][s.shadow]}
+// Colors of one variant. Variants without their own object keep their colors at the top level.
+const colorsOf = (s,v) => s[v] ?? s;
+// With a scope (the preview), a state rule also covers the is-* class that shows that state statically.
+const stateRule = (sel, scope) => (pseudo, cls, tail='') => `${sel}:${pseudo}${tail}` + (scope ? `,${sel}.${cls}${tail}` : '');
+const ICON = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const STATE_CLASSES = ['','is-hover','is-hover is-active','is-focus','is-disabled'];
 
-const colorsOf = v => v==='primary' ? s : s[v];
-
-function vars(){
-  return {
-    '--btn-size':s.size+'px','--btn-weight':s.weight,'--btn-letter':s.ls+'em','--btn-case':s.upper,
-    '--btn-pad-y':s.padY+'px','--btn-pad-x':s.padX+'px','--btn-gap':s.gap+'px','--btn-radius':s.radius+'px',
-    '--btn-border-w':s.bw+'px','--btn-border-style':s.bs,
-    ...Object.fromEntries(VARIANTS.flatMap(([v])=>{ const c = colorsOf(v), p = `--btn-${v}-`;
-      return [[p+'bg',c.bg],[p+'fg',c.fg],[p+'border',c.bc],[p+'bg-hover',c.hbg],[p+'fg-hover',c.hfg],[p+'border-hover',c.hbc]]; })),
-    '--btn-shadow':shadowOf(s.shadow),'--btn-shadow-hover':shadowHover(s.shadow),
-    '--btn-lift':(-s.lift)+'px','--btn-press':(s.press/100),'--btn-ring':s.ring,'--btn-ring-w':s.rw+'px',
-    '--btn-dur':s.dur+'ms','--btn-disabled':(s.dis/100)
-  };
-}
-// With a scope (the preview), rules also cover the is-* classes that show each state statically.
-function rules(scope){
-  const p = scope ? scope+' ' : '';
-  const b = p+'.btn';
-  const on = (pseudo, cls) => `${b}:${pseudo}` + (scope ? `,${b}.${cls}` : '');
-  const use = v => ['bg','fg','border','bg-hover','fg-hover','border-hover'].map(k=>`--btn-${k}:var(--btn-${v}-${k})`).join(';');
-  return `${b},${p}.btn-primary{${use('primary')}}
+/* Each component supplies its settings and output; the page around it is shared.
+   To add one, write an object like these two and list it in COMPONENTS.
+     name, file        label in the component list; CSS file name used in the export
+     store             localStorage key prefix
+     variants          [key, label] pairs that have their own colors, picked in groups whose controls have v:1
+     def, presets, groups   default settings, built-in styles, setting groups with their controls
+     vars(s), rules(s, scope)   CSS variables and rules, one rule per line; scope is set for the preview
+     md(css), preview(lang)     full instructions for Claude Code; preview HTML in 'zh' or 'en' */
+const BUTTON = {
+  name:'按鈕', file:'buttons.css', store:'btn-studio',
+  variants:[['primary','主要'],['secondary','次要'],['danger','危險']], variantLabel:'按鈕種類',
+  // The primary colors sit at the top level, so settings saved before the other variants existed still load.
+  def:{font:0,size:15,weight:600,ls:0,upper:'none',padY:10,padX:18,gap:8,radius:8,bw:1,bs:'solid',
+    bg:'#2f6f5e',fg:'#ffffff',bc:'#2f6f5e',hbg:'#255a4c',hfg:'#ffffff',hbc:'#255a4c',lift:0,press:97,
+    shadow:1,sc:'#000000',ring:'#ff2e7e',rw:2,dur:150,dis:45,
+    secondary:colors('#ffffff','#2f6f5e','#2f6f5e','#e3f1ed','#255a4c','#255a4c'),
+    danger:colors('#c92a2a','#ffffff','#c92a2a','#a51f1f','#ffffff','#a51f1f')},
+  presets:{
+    '實心圓角':{},
+    '膠囊':{radius:999,padX:22,bg:'#3b5bdb',bc:'#3b5bdb',hbg:'#2f49b0',hbc:'#2f49b0',shadow:2,lift:1,
+      secondary:colors('#ffffff','#3b5bdb','#3b5bdb','#e7ecfd','#2f49b0','#2f49b0')},
+    '外框':{bg:'#ffffff',fg:'#2f6f5e',bc:'#2f6f5e',hbg:'#2f6f5e',hfg:'#ffffff',hbc:'#2f6f5e',bw:2,shadow:0,
+      secondary:colors('#ffffff','#495057','#adb5bd','#f1f3f5','#212529','#868e96'),
+      danger:colors('#ffffff','#c92a2a','#c92a2a','#c92a2a','#ffffff','#c92a2a')},
+    '幽靈':{bg:'#ffffff',fg:'#2f6f5e',bc:'#ffffff',hbg:'#e3f1ed',hfg:'#2f6f5e',hbc:'#e3f1ed',bw:0,shadow:0,weight:500,
+      secondary:colors('#ffffff','#495057','#ffffff','#f1f3f5','#212529','#f1f3f5'),
+      danger:colors('#ffffff','#c92a2a','#ffffff','#fdecec','#a51f1f','#fdecec')},
+    '方角工業':{radius:0,upper:'uppercase',ls:.08,size:13,weight:700,bg:'#f2b705',fg:'#111111',bc:'#111111',hbg:'#111111',hfg:'#f2b705',hbc:'#111111',bw:2,shadow:0,font:2,
+      secondary:colors('#ffffff','#111111','#111111','#111111','#ffffff','#111111'),
+      danger:colors('#c92a2a','#ffffff','#111111','#111111','#ff8787','#111111')},
+    '主控台':{font:4,radius:2,bg:'#0b1a12',fg:'#39ff88',bc:'#39ff88',hbg:'#39ff88',hfg:'#0b1a12',hbc:'#39ff88',bw:1,shadow:0,weight:400,size:14,
+      secondary:colors('#0b1a12','#9fb8a8','#4f6b5a','#1a3325','#d5e8dc','#9fb8a8'),
+      danger:colors('#1f0b0b','#ff6b6b','#ff6b6b','#ff6b6b','#1f0b0b','#ff6b6b')}
+  },
+  groups:[
+    ['文字',[
+      {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
+      {k:'size',l:'字級',t:'r',min:11,max:24,step:1,u:'px'},
+      {k:'weight',l:'粗細',t:'r',min:300,max:800,step:100,u:''},
+      {k:'ls',l:'字距',t:'r',min:-.02,max:.2,step:.01,u:'em'},
+      {k:'upper',l:'英文大寫',t:'sel',o:['none','uppercase'],ol:['不轉換','全大寫']}]],
+    ['間距',[
+      {k:'padY',l:'上下內距',t:'r',min:2,max:24,step:1,u:'px'},
+      {k:'padX',l:'左右內距',t:'r',min:4,max:48,step:1,u:'px'},
+      {k:'gap',l:'圖示間距',t:'r',min:0,max:16,step:1,u:'px'}]],
+    ['外框與圓角',[
+      {k:'radius',l:'圓角',t:'r',min:0,max:40,step:1,u:'px',pill:true},
+      {k:'bw',l:'框線粗細',t:'r',min:0,max:4,step:1,u:'px'},
+      {k:'bs',l:'框線樣式',t:'sel',o:['solid','dashed','dotted'],ol:['實線','虛線','點線']}]],
+    ['顏色',[
+      {k:'bg',l:'背景',t:'c',v:1},{k:'fg',l:'文字',t:'c',v:1},{k:'bc',l:'框線',t:'c',v:1},
+      {k:'hbg',l:'滑過背景',t:'c',v:1},{k:'hfg',l:'滑過文字',t:'c',v:1},{k:'hbc',l:'滑過框線',t:'c',v:1}]],
+    ['陰影與互動',[
+      {k:'shadow',l:'陰影',t:'r',min:0,max:3,step:1,u:''},
+      {k:'sc',l:'陰影顏色',t:'c'},
+      {k:'lift',l:'滑過上浮',t:'r',min:0,max:4,step:1,u:'px'},
+      {k:'press',l:'按下縮放',t:'r',min:90,max:100,step:1,u:'%'},
+      {k:'ring',l:'焦點外框色',t:'c'},
+      {k:'rw',l:'焦點外框粗',t:'r',min:1,max:4,step:1,u:'px'},
+      {k:'dur',l:'動畫時間',t:'r',min:0,max:400,step:10,u:'ms'},
+      {k:'dis',l:'停用透明度',t:'r',min:20,max:80,step:5,u:'%'}]]
+  ],
+  vars(s){
+    return {
+      '--btn-size':s.size+'px','--btn-weight':s.weight,'--btn-letter':s.ls+'em','--btn-case':s.upper,
+      '--btn-pad-y':s.padY+'px','--btn-pad-x':s.padX+'px','--btn-gap':s.gap+'px','--btn-radius':s.radius+'px',
+      '--btn-border-w':s.bw+'px','--btn-border-style':s.bs,
+      ...Object.fromEntries(this.variants.flatMap(([v])=>{ const c = colorsOf(s,v), p = `--btn-${v}-`;
+        return [[p+'bg',c.bg],[p+'fg',c.fg],[p+'border',c.bc],[p+'bg-hover',c.hbg],[p+'fg-hover',c.hfg],[p+'border-hover',c.hbc]]; })),
+      '--btn-shadow':shadowOf(s),'--btn-shadow-hover':shadowHover(s),
+      '--btn-lift':(-s.lift)+'px','--btn-press':(s.press/100),'--btn-ring':s.ring,'--btn-ring-w':s.rw+'px',
+      '--btn-dur':s.dur+'ms','--btn-disabled':(s.dis/100)
+    };
+  },
+  rules(s, scope){
+    const p = scope ? scope+' ' : '', b = p+'.btn', on = stateRule(b, scope);
+    const use = v => ['bg','fg','border','bg-hover','fg-hover','border-hover'].map(k=>`--btn-${k}:var(--btn-${v}-${k})`).join(';');
+    return `${b},${p}.btn-primary{${use('primary')}}
 ${p}.btn-secondary{${use('secondary')}}
 ${p}.btn-danger{${use('danger')}}
-${b}{display:inline-flex;align-items:center;justify-content:center;gap:var(--btn-gap);font-family:${scope?'var(--btn-font)':'inherit'};font-size:var(--btn-size);font-weight:var(--btn-weight);letter-spacing:var(--btn-letter);text-transform:var(--btn-case);text-decoration:none;line-height:1.2;padding:var(--btn-pad-y) var(--btn-pad-x);border-radius:var(--btn-radius);border:var(--btn-border-w) var(--btn-border-style) var(--btn-border);background:var(--btn-bg);color:var(--btn-fg);box-shadow:var(--btn-shadow);cursor:pointer;transition:background var(--btn-dur),color var(--btn-dur),border-color var(--btn-dur),box-shadow var(--btn-dur),transform var(--btn-dur)}
+${b}{display:inline-flex;align-items:center;justify-content:center;gap:var(--btn-gap);font-family:${scope?'var(--pv-font)':'inherit'};font-size:var(--btn-size);font-weight:var(--btn-weight);letter-spacing:var(--btn-letter);text-transform:var(--btn-case);text-decoration:none;line-height:1.2;padding:var(--btn-pad-y) var(--btn-pad-x);border-radius:var(--btn-radius);border:var(--btn-border-w) var(--btn-border-style) var(--btn-border);background:var(--btn-bg);color:var(--btn-fg);box-shadow:var(--btn-shadow);cursor:pointer;transition:background var(--btn-dur),color var(--btn-dur),border-color var(--btn-dur),box-shadow var(--btn-dur),transform var(--btn-dur)}
 ${on('hover','is-hover')}{background:var(--btn-bg-hover);color:var(--btn-fg-hover);border-color:var(--btn-border-hover);box-shadow:var(--btn-shadow-hover);transform:translateY(var(--btn-lift))}
 ${on('active','is-active')}{transform:scale(var(--btn-press))}
 ${on('focus-visible','is-focus')}{outline:var(--btn-ring-w) solid var(--btn-ring);outline-offset:2px}
 ${on('disabled','is-disabled')}{background:var(--btn-bg);color:var(--btn-fg);border-color:var(--btn-border);opacity:var(--btn-disabled);cursor:not-allowed;transform:none;box-shadow:none}
 ${p}.btn-sm{--btn-size:${Math.round(s.size*.85)}px;--btn-pad-y:${Math.round(s.padY*.7)}px;--btn-pad-x:${Math.round(s.padX*.7)}px}
 ${p}.btn-lg{--btn-size:${Math.round(s.size*1.2)}px;--btn-pad-y:${Math.round(s.padY*1.35)}px;--btn-pad-x:${Math.round(s.padX*1.35)}px}`;
-}
-function cssExport(){
-  const v = Object.entries(vars()).map(([k,x])=>`  ${k}: ${x};`).join('\n');
-  const body = rules().split('\n').map(line=>{
-    const i = line.indexOf('{');
-    const decls = line.slice(i+1,-1).split(';').map(d=>'  '+d.replace(':',': ')+';').join('\n');
-    return `${line.slice(0,i).replace(/,/g,',\n')} {\n${decls}\n}`;
-  }).join('\n\n');
-  return `/* 按鈕樣式（由 Button Style Studio 產生） */\n:root {\n${v}\n}\n\n${body}\n`;
-}
-function mdExport(){
-  return `# 按鈕樣式規格
+  },
+  text:{
+    zh:{state:'狀態',states:['一般','滑過','按下','焦點','停用'],
+      names:{primary:'主要',secondary:'次要',danger:'危險'},labels:{primary:'儲存',secondary:'取消',danger:'刪除'},
+      sizes:'尺寸',sm:'小按鈕',md:'一般按鈕',lg:'大按鈕',
+      content:'內容',next:'下一步',csv:'匯出 CSV',submit:'確認送出設計變更'},
+    en:{state:'States',states:['Default','Hover','Pressed','Focus','Disabled'],
+      names:{primary:'Primary',secondary:'Secondary',danger:'Danger'},labels:{primary:'Save',secondary:'Cancel',danger:'Delete'},
+      sizes:'Sizes',sm:'Small',md:'Default',lg:'Large',
+      content:'Content',next:'Next',csv:'Export CSV',submit:'Submit design changes'}
+  },
+  preview(lang){
+    const t = this.text[lang];
+    const matrix = `<small>${t.state}</small>${t.states.map(n=>`<small class="state">${n}</small>`).join('')}` + this.variants.map(([v])=>
+      `<small class="name">${t.names[v]}</small>` + STATE_CLASSES.map(c=>`<button class="btn btn-${v} ${c}" type="button" tabindex="-1" ${c==='is-disabled'?'disabled':''}>${t.labels[v]}</button>`).join('')).join('');
+    return `<div class="states">${matrix}</div>
+    <div class="line"><small>${t.sizes}</small><button class="btn btn-primary btn-sm" type="button">${t.sm}</button><button class="btn btn-primary" type="button">${t.md}</button><button class="btn btn-primary btn-lg" type="button">${t.lg}</button></div>
+    <div class="line"><small>${t.content}</small><button class="btn btn-primary" type="button">${t.next} ${ICON}</button><button class="btn btn-secondary" type="button">${t.csv}</button><button class="btn btn-primary" type="button">${t.submit}</button></div>`;
+  },
+  md(css){
+    return `# 按鈕樣式規格
 
 請依照這份規格，讓專案的所有按鈕使用同一套樣式。
 
@@ -337,118 +351,318 @@ function mdExport(){
 
 ## buttons.css
 \`\`\`css
-${cssExport()}\`\`\`
+${css}\`\`\`
 
 ## 完成後請確認
 - 三種按鈕的一般、滑過、按下、焦點和停用狀態都正常顯示。
 - 專案裡沒有其他樣式覆寫這些按鈕。
 `;
-}
-
-const ICON = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-const PREVIEW_TEXT = {
-  zh:{state:'狀態',states:['一般','滑過','按下','焦點','停用'],
-    names:{primary:'主要',secondary:'次要',danger:'危險'},labels:{primary:'儲存',secondary:'取消',danger:'刪除'},
-    sizes:'尺寸',sm:'小按鈕',md:'一般按鈕',lg:'大按鈕',
-    content:'內容',next:'下一步',csv:'匯出 CSV',submit:'確認送出設計變更'},
-  en:{state:'States',states:['Default','Hover','Pressed','Focus','Disabled'],
-    names:{primary:'Primary',secondary:'Secondary',danger:'Danger'},labels:{primary:'Save',secondary:'Cancel',danger:'Delete'},
-    sizes:'Sizes',sm:'Small',md:'Default',lg:'Large',
-    content:'Content',next:'Next',csv:'Export CSV',submit:'Submit design changes'}
+  }
 };
-let picked = ''; // name of the last style chosen or saved
-let lang = store.get('btn-studio-preview-lang')==='en' ? 'en' : 'zh';
-const STATE_CLASSES = ['','is-hover','is-hover is-active','is-focus','is-disabled'];
-function preview(){
-  const t = PREVIEW_TEXT[lang];
-  const matrix = `<small>${t.state}</small>${t.states.map(n=>`<small class="state">${n}</small>`).join('')}` + VARIANTS.map(([v])=>
-    `<small class="name">${t.names[v]}</small>` + STATE_CLASSES.map(c=>`<button class="btn btn-${v} ${c}" type="button" tabindex="-1" ${c==='is-disabled'?'disabled':''}>${t.labels[v]}</button>`).join('')).join('');
-  return `<div class="states">${matrix}</div>
-  <div class="line"><small>${t.sizes}</small><button class="btn btn-primary btn-sm" type="button">${t.sm}</button><button class="btn btn-primary" type="button">${t.md}</button><button class="btn btn-primary btn-lg" type="button">${t.lg}</button></div>
-  <div class="line"><small>${t.content}</small><button class="btn btn-primary" type="button">${t.next} ${ICON}</button><button class="btn btn-secondary" type="button">${t.csv}</button><button class="btn btn-primary" type="button">${t.submit}</button></div>`;
+
+const SWITCH = {
+  name:'狀態切換按鈕', file:'switches.css', store:'switch-studio',
+  variants:[['off','關閉'],['on','開啟']], variantLabel:'開關狀態',
+  def:{font:0,size:15,weight:500,gap:10,h:24,ratio:1.8,thumb:80,radius:999,tr:50,bw:1,
+    shadow:1,sc:'#000000',press:90,ring:'#ff2e7e',rw:2,dur:150,dis:45,
+    off:switchColors('#868e96','#868e96','#ffffff','#6c757d','#6c757d'),
+    on:switchColors('#2f6f5e','#2f6f5e','#ffffff','#255a4c','#255a4c')},
+  presets:{
+    '實心膠囊':{},
+    '大滑塊':{h:30,ratio:1.7,thumb:94,shadow:2,dur:200,
+      off:switchColors('#8b95a1','#8b95a1','#ffffff','#76808c','#76808c'),
+      on:switchColors('#3b5bdb','#3b5bdb','#ffffff','#2f49b0','#2f49b0')},
+    '外框':{bw:2,thumb:65,shadow:0,
+      off:switchColors('#ffffff','#6c757d','#6c757d','#f1f3f5','#495057'),
+      on:switchColors('#ffffff','#2f6f5e','#2f6f5e','#e3f1ed','#255a4c')},
+    '細軌道':{h:16,ratio:2.3,thumb:150,bw:0,shadow:2,
+      off:switchColors('#adb5bd','#adb5bd','#f1f3f5','#868e96','#868e96'),
+      on:switchColors('#8fbfb1','#8fbfb1','#2f6f5e','#74ab9b','#74ab9b')},
+    '方角工業':{font:2,weight:700,radius:0,tr:0,bw:2,thumb:70,shadow:0,
+      off:switchColors('#ffffff','#111111','#111111','#e9ecef','#111111'),
+      on:switchColors('#f2b705','#111111','#111111','#d9a304','#111111')},
+    '主控台':{font:4,weight:400,size:14,radius:2,tr:0,thumb:70,shadow:0,
+      off:switchColors('#0b1a12','#4f6b5a','#9fb8a8','#1a3325','#9fb8a8'),
+      on:switchColors('#0f5c32','#39ff88','#39ff88','#14753f','#39ff88')}
+  },
+  groups:[
+    ['文字',[
+      {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
+      {k:'size',l:'字級',t:'r',min:11,max:24,step:1,u:'px'},
+      {k:'weight',l:'粗細',t:'r',min:300,max:800,step:100,u:''},
+      {k:'gap',l:'與開關間距',t:'r',min:0,max:24,step:1,u:'px'}]],
+    ['尺寸',[
+      {k:'h',l:'軌道高度',t:'r',min:14,max:40,step:1,u:'px'},
+      {k:'ratio',l:'軌道長度',t:'r',min:1.5,max:3,step:.1,u:' 倍高'},
+      {k:'thumb',l:'滑塊大小',t:'r',min:50,max:160,step:5,u:'%',note:'以軌道內側高度為 100%；超過 100% 時滑塊會比軌道大。'}]],
+    ['外框與圓角',[
+      {k:'radius',l:'軌道圓角',t:'r',min:0,max:20,step:1,u:'px',pill:true},
+      {k:'tr',l:'滑塊圓角',t:'r',min:0,max:50,step:5,u:'%'},
+      {k:'bw',l:'框線粗細',t:'r',min:0,max:3,step:1,u:'px'}]],
+    ['顏色',[
+      {k:'bg',l:'軌道',t:'c',v:1},{k:'bc',l:'框線',t:'c',v:1},{k:'tc',l:'滑塊',t:'c',v:1},
+      {k:'hbg',l:'滑過軌道',t:'c',v:1},{k:'hbc',l:'滑過框線',t:'c',v:1}]],
+    ['陰影與互動',[
+      {k:'shadow',l:'滑塊陰影',t:'r',min:0,max:3,step:1,u:''},
+      {k:'sc',l:'陰影顏色',t:'c'},
+      {k:'press',l:'按下滑塊縮放',t:'r',min:70,max:120,step:5,u:'%'},
+      {k:'ring',l:'焦點外框色',t:'c'},
+      {k:'rw',l:'焦點外框粗',t:'r',min:1,max:4,step:1,u:'px'},
+      {k:'dur',l:'動畫時間',t:'r',min:0,max:400,step:10,u:'ms'},
+      {k:'dis',l:'停用透明度',t:'r',min:20,max:80,step:5,u:'%'}]]
+  ],
+  // Track and thumb in whole pixels, with the same space above and below the thumb so it stays sharp.
+  box(s, scale=1){
+    const h = Math.round(s.h*scale), inner = h - 2*s.bw;
+    return {'--switch-w':Math.round(h*s.ratio)+'px','--switch-h':h+'px',
+      '--switch-thumb':inner - 2*Math.round(inner*(1-s.thumb/100)/2)+'px'};
+  },
+  vars(s){
+    return {
+      '--switch-label-size':s.size+'px','--switch-label-weight':s.weight,'--switch-gap':s.gap+'px',
+      ...this.box(s),'--switch-radius':s.radius+'px','--switch-thumb-radius':s.tr+'%','--switch-border-w':s.bw+'px',
+      ...Object.fromEntries(this.variants.flatMap(([v])=>{ const c = s[v], p = `--switch-${v}-`;
+        return [[p+'bg',c.bg],[p+'border',c.bc],[p+'thumb-bg',c.tc],[p+'bg-hover',c.hbg],[p+'border-hover',c.hbc]]; })),
+      '--switch-shadow':shadowOf(s),'--switch-press':s.press/100,'--switch-ring':s.ring,'--switch-ring-w':s.rw+'px',
+      '--switch-dur':s.dur+'ms','--switch-disabled':s.dis/100
+    };
+  },
+  rules(s, scope){
+    const p = scope ? scope+' ' : '', b = p+'.switch', on = stateRule(b, scope);
+    const use = v => ['bg','border','thumb-bg','bg-hover','border-hover'].map(k=>`--switch-${k}:var(--switch-${v}-${k})`).join(';');
+    const size = scale => Object.entries(this.box(s,scale)).map(([k,x])=>`${k}:${x}`).join(';');
+    // Distance from either end of the track to the center of the thumb.
+    const end = '(var(--switch-h) / 2 - var(--switch-border-w))';
+    return `${b}{${use('off')}}
+${b}:checked{${use('on')}}
+${b}{appearance:none;-webkit-appearance:none;box-sizing:border-box;position:relative;display:inline-block;flex:none;vertical-align:middle;width:var(--switch-w);height:var(--switch-h);margin:0;padding:0;border:var(--switch-border-w) solid var(--switch-border);border-radius:var(--switch-radius);background:var(--switch-bg);cursor:pointer;transition:background var(--switch-dur),border-color var(--switch-dur)}
+${b}::before{content:"";position:absolute;top:50%;left:calc${end};width:var(--switch-thumb);height:var(--switch-thumb);border-radius:var(--switch-thumb-radius);background:var(--switch-thumb-bg);box-shadow:var(--switch-shadow);transform:translate(-50%, -50%);transition:left var(--switch-dur),background var(--switch-dur),transform var(--switch-dur)}
+${b}:checked::before{left:calc(100% - ${end})}
+${on('hover','is-hover')}{background:var(--switch-bg-hover);border-color:var(--switch-border-hover)}
+${on('active','is-active','::before')}{transform:translate(-50%, -50%) scale(var(--switch-press))}
+${on('focus-visible','is-focus')}{outline:var(--switch-ring-w) solid var(--switch-ring);outline-offset:2px}
+${on('disabled','is-disabled')}{background:var(--switch-bg);border-color:var(--switch-border);opacity:var(--switch-disabled);cursor:not-allowed}
+${on('disabled','is-disabled','::before')}{transform:translate(-50%, -50%)}
+${b}-sm{${size(.75)}}
+${b}-lg{${size(1.25)}}
+${b}-label{display:inline-flex;align-items:center;gap:var(--switch-gap);font-family:${scope?'var(--pv-font)':'inherit'};font-size:var(--switch-label-size);font-weight:var(--switch-label-weight);line-height:1.4;cursor:pointer}
+${b}-label:has(.switch:disabled){opacity:var(--switch-disabled);cursor:not-allowed}
+${b}-label .switch:disabled{opacity:1}`;
+  },
+  text:{
+    zh:{state:'狀態',states:['一般','滑過','按下','焦點','停用'],names:{off:'關閉',on:'開啟'},
+      sizes:'尺寸',sm:'小',md:'一般',lg:'大',content:'內容',save:'自動儲存',notify:'接收通知',locked:'由管理員設定'},
+    en:{state:'States',states:['Default','Hover','Pressed','Focus','Disabled'],names:{off:'Off',on:'On'},
+      sizes:'Sizes',sm:'Small',md:'Default',lg:'Large',content:'Content',save:'Autosave',notify:'Notifications',locked:'Set by admin'}
+  },
+  preview(lang){
+    const t = this.text[lang];
+    const matrix = `<small>${t.state}</small>${t.states.map(n=>`<small class="state">${n}</small>`).join('')}` + this.variants.map(([v])=>
+      `<small class="name">${t.names[v]}</small>` + STATE_CLASSES.map((c,i)=>`<input class="switch ${c}" type="checkbox" role="switch" tabindex="-1" aria-label="${t.names[v]} ${t.states[i]}" ${v==='on'?'checked':''} ${c==='is-disabled'?'disabled':''}>`).join('')).join('');
+    const field = (text, attrs='', cls='') => `<label class="switch-label"><input class="switch ${cls}" type="checkbox" role="switch" ${attrs}>${text}</label>`;
+    return `<div class="states">${matrix}</div>
+    <div class="line"><small>${t.sizes}</small>${field(t.sm,'checked','switch-sm')}${field(t.md,'checked')}${field(t.lg,'checked','switch-lg')}</div>
+    <div class="line"><small>${t.content}</small>${field(t.save,'checked')}${field(t.notify)}${field(t.locked,'checked disabled')}</div>`;
+  },
+  md(css){
+    return `# 狀態切換按鈕樣式規格
+
+請依照這份規格，讓專案的所有狀態切換按鈕（開關）使用同一套樣式。
+
+## 要做的事
+1. 把下方的 CSS 原封不動存成 switches.css，放在專案放樣式檔的位置。如果已經有 switches.css，就整份替換。
+2. 在全站共用的入口載入 switches.css 一次，讓每個頁面都能使用。
+3. 把現有的開關換成下方的 HTML 寫法，並移除原本的外觀樣式。不要改變開關的文字、預設狀態、功能和事件效果。
+
+## 使用時機
+- 只有「開啟」和「關閉」兩種狀態，而且切換後立即生效的設定，例如自動儲存、接收通知。
+- 要按下儲存或送出才生效的選項用一般核取方塊；從多個選項中選一個用單選按鈕。不要把它們改成開關。
+
+## class
+| class | 用途 |
+| --- | --- |
+| switch | 開關本體，加在 <input type="checkbox" role="switch"> 上 |
+| switch-label | 包住開關和文字的 <label>，點文字也能切換 |
+| switch-sm、switch-lg | 小開關、大開關，加在 switch 旁邊；預設尺寸不用加 |
+
+## 規則
+- 尺寸、顏色、圓角和陰影只由 switches.css 決定，不要在元件或頁面另外覆寫。
+- 不要直接修改 switches.css。樣式要調整時，我會重新匯出並整份替換。
+- 字型沿用專案現有的字型，不要為開關另外載入字型。
+- 狀態使用 checked 屬性，切換時監聽 change 事件，不要用 class 模擬開啟或關閉。
+- 停用時使用 disabled 屬性，不要用 class 模擬。
+- 滑過、按下、焦點和停用的樣式都已包含在 CSS 裡，不要另外寫。
+- 文字寫設定的名稱，例如「自動儲存」，不要隨狀態改變。沒有文字的開關要加 aria-label。
+- 切換後如果儲存失敗，要把開關還原成原本的狀態並告訴使用者。
+
+## HTML 範例
+\`\`\`html
+<label class="switch-label">
+  <input class="switch" type="checkbox" role="switch" checked>
+  自動儲存
+</label>
+
+<label class="switch-label">
+  接收通知
+  <input class="switch" type="checkbox" role="switch">
+</label>
+
+<input class="switch switch-sm" type="checkbox" role="switch" aria-label="小開關">
+<input class="switch switch-lg" type="checkbox" role="switch" aria-label="大開關">
+
+<label class="switch-label">
+  <input class="switch" type="checkbox" role="switch" checked disabled>
+  停用
+</label>
+\`\`\`
+
+## switches.css
+\`\`\`css
+${css}\`\`\`
+
+## 完成後請確認
+- 開啟和關閉的一般、滑過、按下、焦點和停用狀態都正常顯示。
+- 點文字、點開關和按空白鍵都能切換。
+- 專案裡沒有其他樣式覆寫這些開關。
+`;
+  }
+};
+
+const COMPONENTS = {button:BUTTON, switch:SWITCH};
+
+// Build a complete settings object, falling back to the default for anything missing or malformed.
+function clean(comp, j){
+  const controls = comp.groups.flatMap(g=>g[1]);
+  const pick = (def, src) => Object.fromEntries(Object.entries(def).map(([k,d])=>{
+    const v = src?.[k];
+    if (typeof d==='object') return [k, pick(d, v)];
+    const c = controls.find(c=>c.k===k);
+    const ok = k==='font' ? !!FONTS[v] : c?.t==='sel' ? c.o.includes(v)
+      : typeof d==='number' ? Number.isFinite(v) : /^#[0-9a-f]{6}$/i.test(v);
+    return [k, ok ? v : d];
+  }));
+  return pick(comp.def, j);
 }
+let tab = 'md';
+const $ = id => document.getElementById(id);
+const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
+
+// What the visitor is editing, kept per component so switching back and forth loses nothing.
+//   s: settings, mine: saved styles, variant: whose colors are edited, group: open setting group,
+//   picked: name of the last style chosen or saved
+const work = Object.fromEntries(Object.entries(COMPONENTS).map(([id,comp])=>[id, {
+  s:clean(comp, store.get(comp.store+'-state')), mine:store.get(comp.store+'-mine') || {},
+  variant:comp.variants[0][0], group:0, picked:''}]));
+let current = store.get('studio-component');
+if (!Object.hasOwn(COMPONENTS, current ?? '')) current = 'button';
+let comp = COMPONENTS[current], w = work[current];
+
+function cssExport(){
+  const v = Object.entries(comp.vars(w.s)).map(([k,x])=>`  ${k}: ${x};`).join('\n');
+  const body = comp.rules(w.s).split('\n').map(line=>{
+    const i = line.indexOf('{');
+    const decls = line.slice(i+1,-1).split(';').map(d=>'  '+d.replace(':',': ')+';').join('\n');
+    return `${line.slice(0,i).replace(/,/g,',\n')} {\n${decls}\n}`;
+  }).join('\n\n');
+  return `/* ${comp.name}樣式（由 Button Style Studio 產生） */\n:root {\n${v}\n}\n\n${body}\n`;
+}
+let lang = store.get('btn-studio-preview-lang')==='en' ? 'en' : 'zh';
 function renderPreview(){
-  for (const id of ['pvL','pvD']){ $(id).innerHTML = preview(); $(id).lang = lang==='en' ? 'en' : 'zh-Hant'; }
+  for (const id of ['pvL','pvD']){ $(id).innerHTML = comp.preview(lang); $(id).lang = lang==='en' ? 'en' : 'zh-Hant'; }
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===lang));
 }
 
+function renderComponents(){
+  $('components').innerHTML = Object.entries(COMPONENTS).map(([id,c])=>`<button class="ui" type="button" data-c="${id}" aria-pressed="${id===current}">${c.name}</button>`).join('');
+}
 function controlHTML(c){
-  const v = (c.v ? colorsOf(variant) : s)[c.k];
-  if (c.t==='sel') return `<div class="row"><label for="c-${c.k}">${c.l}</label><select id="c-${c.k}" data-k="${c.k}">${c.o.map((o,i)=>`<option value="${c.k==='font'?i:o}" ${String(c.k==='font'?i:o)===String(v)?'selected':''}>${c.ol?c.ol[i]:o}</option>`).join('')}</select><span></span></div>${c.note?`<p class="note">${c.note}</p>`:''}`;
+  const v = (c.v ? colorsOf(w.s, w.variant) : w.s)[c.k];
+  const note = c.note?`<p class="note">${c.note}</p>`:'';
+  if (c.t==='sel') return `<div class="row"><label for="c-${c.k}">${c.l}</label><select id="c-${c.k}" data-k="${c.k}">${c.o.map((o,i)=>`<option value="${c.k==='font'?i:o}" ${String(c.k==='font'?i:o)===String(v)?'selected':''}>${c.ol?c.ol[i]:o}</option>`).join('')}</select><span></span></div>${note}`;
   if (c.t==='c') return `<div class="row"><label for="c-${c.k}">${c.l}</label><input type="color" id="c-${c.k}" data-k="${c.k}" value="${v}"><output>${v}</output></div>`;
   const pill = c.pill && v>=999;
   return `<div class="row"><label for="c-${c.k}">${c.l}</label><input type="range" id="c-${c.k}" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${pill?c.max:v}" ${pill?'disabled':''}><output>${pill?'膠囊':v+c.u}</output></div>`
-    + (c.pill?`<div class="row"><span></span><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="c-pill" ${pill?'checked':''}> 膠囊形（全圓角）</label><span></span></div>`:'');
+    + (c.pill?`<div class="row"><span></span><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-pill="${c.k}" ${pill?'checked':''}> 膠囊形（全圓角）</label><span></span></div>`:'') + note;
 }
 function renderControls(){
-  const [name, cs] = GROUPS[group];
-  const picker = `<div class="variants" role="group" aria-label="按鈕種類">${VARIANTS.map(([v,n])=>`<button class="ui" type="button" data-v="${v}" aria-pressed="${v===variant}">${n}</button>`).join('')}</div>`;
-  $('groups').innerHTML = GROUPS.map(([g],i)=>`<button class="ui" type="button" data-g="${i}" aria-pressed="${i===group}">${g}</button>`).join('');
+  const [name, cs] = comp.groups[w.group];
+  const picker = `<div class="variants" role="group" aria-label="${comp.variantLabel}">${comp.variants.map(([v,n])=>`<button class="ui" type="button" data-v="${v}" aria-pressed="${v===w.variant}">${n}</button>`).join('')}</div>`;
+  $('groups').innerHTML = comp.groups.map(([g],i)=>`<button class="ui" type="button" data-g="${i}" aria-pressed="${i===w.group}">${g}</button>`).join('');
   $('controls').innerHTML = `<h2>${name}</h2>${cs[0].v?picker:''}${cs.map(controlHTML).join('')}`;
 }
 function renderPresets(){
   const options = names=>names.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${n.replace(/</g,'&lt;')}</option>`).join('');
-  const saved = Object.keys(mine);
+  const saved = Object.keys(w.mine);
   $('presets').innerHTML = '<option value="" disabled hidden>自訂（尚未儲存）</option>'
-    + `<optgroup label="內建風格">${options(Object.keys(PRESETS))}</optgroup>`
+    + `<optgroup label="內建風格">${options(Object.keys(comp.presets))}</optgroup>`
     + (saved.length?`<optgroup label="我的風格">${options(saved)}</optgroup>`:'');
   syncPreset();
 }
 // Show the style that matches the current settings. The last picked one wins when several are identical.
 function syncPreset(){
-  const now = JSON.stringify(clean(s)), all = {...PRESETS,...mine};
-  const same = n=>all[n] && JSON.stringify(clean(all[n]))===now;
-  $('presets').value = same(picked) ? picked : Object.keys(all).find(same) ?? '';
+  const now = JSON.stringify(clean(comp, w.s)), all = {...comp.presets,...w.mine};
+  const same = n=>all[n] && JSON.stringify(clean(comp, all[n]))===now;
+  $('presets').value = same(w.picked) ? w.picked : Object.keys(all).find(same) ?? '';
 }
 function apply(){
-  const v = Object.entries(vars()).map(([k,x])=>`${k}:${x}`).join(';');
-  $('live').textContent = `.pv{--btn-font:${FONTS[s.font][1]};${v}}\n` + rules('.pv');
+  const v = Object.entries(comp.vars(w.s)).map(([k,x])=>`${k}:${x}`).join(';');
+  $('live').textContent = `.pv{--pv-font:${FONTS[w.s.font][1]};${v}}\n` + comp.rules(w.s, '.pv');
   out();
-  store.set('btn-studio-state', s);
+  store.set(comp.store+'-state', w.s);
   syncPreset();
 }
 function out(){
-  $('out').textContent = tab==='css' ? cssExport() : tab==='json' ? JSON.stringify(s,null,2) : mdExport();
+  $('out').textContent = tab==='css' ? cssExport() : tab==='json' ? JSON.stringify({component:current,...w.s},null,2) : comp.md(cssExport());
 }
 
-renderPreview();
-renderControls(); renderPresets(); apply();
+function show(id){
+  current = id; comp = COMPONENTS[id]; w = work[id];
+  store.set('studio-component', id);
+  $('pmsg').textContent = $('cmsg').textContent = '';
+  renderComponents(); renderPreview(); renderControls(); renderPresets(); apply();
+}
+show(current);
 
+$('components').addEventListener('click', e=>{
+  const id = e.target.closest('[data-c]')?.dataset.c; if (!id) return;
+  show(id);
+  $('components').querySelector(`[data-c="${id}"]`).focus();
+});
 $('lang').addEventListener('click', e=>{
   const l = e.target.closest('[data-lang]')?.dataset.lang; if (!l) return;
   lang = l; store.set('btn-studio-preview-lang', lang); renderPreview();
 });
 $('groups').addEventListener('click', e=>{
   const g = e.target.closest('[data-g]')?.dataset.g; if (!g) return;
-  group = Number(g); renderControls();
+  w.group = Number(g); renderControls();
   $('groups').querySelector(`[data-g="${g}"]`).focus();
 });
 $('controls').addEventListener('input', e=>{
   const el = e.target;
-  if (el.id==='c-pill'){ s.radius = el.checked ? 999 : DEF.radius; renderControls(); apply(); return; }
+  if (el.dataset.pill){ w.s[el.dataset.pill] = el.checked ? 999 : 8; renderControls(); apply(); return; }
   const k = el.dataset.k; if (!k) return;
-  const c = GROUPS.flatMap(g=>g[1]).find(c=>c.k===k);
-  (c.v ? colorsOf(variant) : s)[k] = (el.type==='color'||k==='upper'||k==='bs') ? el.value : Number(el.value);
+  const c = comp.groups.flatMap(g=>g[1]).find(c=>c.k===k);
+  (c.v ? colorsOf(w.s, w.variant) : w.s)[k] = (c.t==='c'||(c.t==='sel'&&k!=='font')) ? el.value : Number(el.value);
   const o = el.parentElement.querySelector('output');
   if (o){ o.textContent = el.type==='color' ? el.value : el.value + (c.u||''); }
   apply();
 });
 $('controls').addEventListener('click', e=>{
   const v = e.target.closest('[data-v]')?.dataset.v; if (!v) return;
-  variant = v; renderControls();
+  w.variant = v; renderControls();
   $('controls').querySelector(`[data-v="${v}"]`).focus();
 });
 $('presets').addEventListener('change', e=>{
-  const n = picked = e.target.value;
-  s = clean(PRESETS[n]||mine[n]); renderControls(); apply();
+  const n = w.picked = e.target.value;
+  w.s = clean(comp, comp.presets[n]||w.mine[n]); renderControls(); apply();
   $('pmsg').textContent = `已套用「${n}」`;
 });
 $('saveP').addEventListener('click', ()=>{
-  let i = 1; while (mine['我的風格 '+i]) i++;
-  mine['我的風格 '+i] = clean(s); store.set('btn-studio-mine', mine); picked = '我的風格 '+i; renderPresets();
+  let i = 1; while (w.mine['我的風格 '+i]) i++;
+  w.mine['我的風格 '+i] = clean(comp, w.s); store.set(comp.store+'-mine', w.mine); w.picked = '我的風格 '+i; renderPresets();
   $('pmsg').textContent = `已儲存為「我的風格 ${i}」（只存在這個瀏覽器）`;
 });
-$('reset').addEventListener('click', ()=>{ s = clean({}); renderControls(); apply(); $('pmsg').textContent = '已重設'; });
+$('reset').addEventListener('click', ()=>{ w.s = clean(comp, {}); renderControls(); apply(); $('pmsg').textContent = '已重設'; });
 document.querySelector('.tabs').addEventListener('click', e=>{
   const b = e.target.closest('[data-t]'); if (!b) return;
   tab = b.dataset.t;
@@ -462,8 +676,10 @@ $('copy').addEventListener('click', ()=>{
 });
 $('doImp').addEventListener('click', ()=>{
   try { const j = JSON.parse($('imp').value); if (typeof j!=='object'||!j) throw 0;
-    s = clean(j);
-    renderControls(); apply(); $('cmsg').textContent='已套用匯入的設定';
+    const id = j.component ?? 'button'; // settings copied before other components existed have no name
+    if (!Object.hasOwn(COMPONENTS, id)) throw 0;
+    work[id].s = clean(COMPONENTS[id], j);
+    show(id); $('cmsg').textContent=`已套用匯入的「${comp.name}」設定`;
   } catch(e){ $('cmsg').textContent='JSON 格式不正確，請貼上從這裡複製的設定'; }
 });
 }
