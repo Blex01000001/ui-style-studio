@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Button Style Studio</title>
-<meta name="description" content="調整網頁按鈕、開關、分段按鈕、輸入框、下拉選單、勾選框、單選鈕與滑桿的尺寸、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
+<title>UI Style Studio</title>
+<meta name="description" content="調整網頁按鈕、開關、分段按鈕、輸入框、下拉選單、勾選框、單選鈕、滑桿、卡片、標籤、提示訊息與進度條的尺寸、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -102,12 +102,18 @@ select,textarea{font:inherit;font-size:16px;background:var(--panel);color:var(--
 .pv .fields{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));gap:8px 12px}
 .pv .fields:last-child,.pv .checks{align-items:flex-start}
 @media(max-width:560px){.pv .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.pv .fields small{grid-column:1/-1}}
+.pv .fields.two{grid-template-columns:52px repeat(2,minmax(0,1fr))}
+.pv .fields.two>:nth-child(2n+4){grid-column:2}
+.pv .fields.stretch{align-items:stretch}
+@media(max-width:560px){.pv .fields.two{grid-template-columns:minmax(0,1fr)}.pv .fields.two>*{grid-column:1/-1!important}}
+.pv .still{pointer-events:none}
+.pv .badge-host{margin-right:14px}
 .pv .checks{gap:8px 28px}
 .pv .checks small{margin-right:-22px}
 .pv .line>.check-label:not(:last-child){margin-right:8px}
 .pv .line .switch-label{margin-right:14px}
 .pv .line .segmented{margin-right:8px}
-.variants{display:flex;gap:6px;margin-top:8px}
+.variants{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .variants .ui{min-height:32px;padding:4px 12px}
 .variants .ui[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:280px;overflow:auto;margin:8px 0 0;white-space:pre}
@@ -129,7 +135,7 @@ pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px 
 <body>
 
 <header class="band">
-  <h1 lang="en">Button Style Studio</h1>
+  <h1 lang="en">UI Style Studio</h1>
   <p>調整下方設定，預覽會即時更新；滿意後複製說明，貼給 Claude Code。</p>
   <div class="lang" id="lang" role="group" aria-label="預覽文字語言">
     <span>預覽文字</span>
@@ -219,7 +225,7 @@ const STATE_CLASSES = ['','is-hover','is-hover is-active','is-focus','is-disable
      variants          [key, label] pairs that have their own colors, picked in groups whose controls have v:1;
                        leave it out when all colors are shared
      def, presets, groups   default settings, built-in styles, setting groups with their controls
-     vars(s), rules(s, scope)   CSS variables and rules, one rule per line; scope is set for the preview
+     vars(s), rules(s, scope)   CSS variables and rules, one rule per line, at-rules included; scope is set for the preview
      md(css), preview(lang, pane)   full instructions for Claude Code; preview HTML in 'zh' or 'en',
                        with pane as a prefix for names that must differ between the two previews */
 const BUTTON = {
@@ -1414,7 +1420,664 @@ ${css}\`\`\`
   }
 };
 
-const COMPONENTS = {button:BUTTON, switch:SWITCH, segmented:SEGMENTED, input:INPUT, select:SELECT, check:CHECK, slider:SLIDER};
+const CARD = {
+  name:'卡片', file:'cards.css', store:'card-studio',
+  def:{font:0,tsize:17,tweight:700,size:14,pad:16,gap:6,radius:12,bw:1,bs:'solid',side:'none',aw:4,
+    bg:'#ffffff',fg:'#1f2d29',sub:'#56655f',bc:'#c9d6d2',ac:'#2f6f5e',hbg:'#f5faf8',hbc:'#2f6f5e',
+    shadow:1,sc:'#000000',lift:2,ring:'#ff2e7e',rw:2,dur:150},
+  presets:{
+    '細框':{},
+    '浮起':{bw:0,radius:16,pad:18,shadow:3,lift:4,fg:'#212b4f',sub:'#5a6485',hbg:'#ffffff',ac:'#3b5bdb'},
+    '淺底':{bw:0,shadow:0,lift:0,bg:'#eef3f1',hbg:'#dde8e4'},
+    '強調線':{side:'left',radius:6,fg:'#212529',sub:'#5c636a',bc:'#dee2e6',hbg:'#f8f9fa',hbc:'#adb5bd',ac:'#3b5bdb',lift:0},
+    '方角工業':{font:2,pad:13,radius:0,bw:2,side:'top',aw:8,shadow:0,lift:0,fg:'#111111',sub:'#4a4a4a',bc:'#111111',ac:'#f2b705',hbg:'#fff6d6',hbc:'#111111'},
+    '主控台':{font:4,tsize:15,tweight:600,size:13,radius:2,shadow:0,lift:0,bg:'#0b1a12',fg:'#39ff88',sub:'#9fb8a8',bc:'#4f6b5a',ac:'#39ff88',hbg:'#12291c',hbc:'#39ff88'}
+  },
+  groups:[
+    ['文字',[
+      {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
+      {k:'tsize',l:'標題字級',t:'r',min:12,max:28,step:1,u:'px'},
+      {k:'tweight',l:'標題粗細',t:'r',min:300,max:800,step:100,u:''},
+      {k:'size',l:'內文字級',t:'r',min:11,max:20,step:1,u:'px'}]],
+    ['間距',[
+      {k:'pad',l:'內距',t:'r',min:4,max:40,step:1,u:'px'},
+      {k:'gap',l:'內容間距',t:'r',min:0,max:24,step:1,u:'px',note:'圖片、標題、內文和底部之間的距離。'}]],
+    ['外框與圓角',[
+      {k:'radius',l:'圓角',t:'r',min:0,max:32,step:1,u:'px'},
+      {k:'bw',l:'框線粗細',t:'r',min:0,max:4,step:1,u:'px'},
+      {k:'bs',l:'框線樣式',t:'sel',o:['solid','dashed','dotted'],ol:['實線','虛線','點線']},
+      {k:'side',l:'強調線',t:'sel',o:['none','top','left'],ol:['不顯示','上方','左側']},
+      {k:'aw',l:'強調線粗細',t:'r',min:1,max:12,step:1,u:'px'}]],
+    ['顏色',[
+      {k:'bg',l:'背景',t:'c'},{k:'fg',l:'標題',t:'c'},{k:'sub',l:'內文',t:'c'},{k:'bc',l:'框線',t:'c'},{k:'ac',l:'強調線',t:'c'},
+      {k:'hbg',l:'滑過背景',t:'c'},{k:'hbc',l:'滑過框線',t:'c',note:'滑過的顏色只用在整張可以點的卡片。'}]],
+    ['陰影與互動',[
+      {k:'shadow',l:'陰影',t:'r',min:0,max:3,step:1,u:''},
+      {k:'sc',l:'陰影顏色',t:'c'},
+      {k:'lift',l:'滑過上浮',t:'r',min:0,max:8,step:1,u:'px'},
+      {k:'ring',l:'焦點外框色',t:'c'},
+      {k:'rw',l:'焦點外框粗',t:'r',min:1,max:4,step:1,u:'px'},
+      {k:'dur',l:'動畫時間',t:'r',min:0,max:400,step:10,u:'ms'}]]
+  ],
+  vars(s){
+    const top = s.side==='top' ? s.aw : s.bw, left = s.side==='left' ? s.aw : s.bw;
+    // The image touches the inside of the border, whose corners are rounder than the outside by the border width.
+    const inner = w => Math.max(0, s.radius-w)+'px';
+    return {
+      '--card-title-size':s.tsize+'px','--card-title-weight':s.tweight,'--card-text-size':s.size+'px',
+      '--card-pad':s.pad+'px','--card-gap':s.gap+'px','--card-radius':s.radius+'px',
+      '--card-media-radius':`${inner(left)} ${inner(s.bw)} 0 0 / ${inner(top)} ${inner(top)} 0 0`,
+      '--card-border-w':`${top}px ${s.bw}px ${s.bw}px ${left}px`,'--card-border-style':s.bs,
+      '--card-bg':s.bg,'--card-title':s.fg,'--card-text':s.sub,'--card-border':s.bc,'--card-accent':s.ac,
+      '--card-bg-hover':s.hbg,'--card-border-hover':s.hbc,
+      '--card-shadow':shadowOf(s),'--card-shadow-hover':shadowHover(s),'--card-lift':(-s.lift)+'px',
+      '--card-ring':s.ring,'--card-ring-w':s.rw+'px','--card-dur':s.dur+'ms'
+    };
+  },
+  rules(s, scope){
+    const p = scope ? scope+' ' : '', b = p+'.card', link = b+'-link', on = stateRule(link, scope);
+    const accent = s.side==='none' ? '' : `;border-${s.side}:${s.aw}px solid var(--card-accent)`;
+    const size = (f, pad) => `--card-title-size:${Math.round(s.tsize*f)}px;--card-text-size:${Math.round(s.size*f)}px;--card-pad:${Math.round(s.pad*pad)}px;--card-gap:${Math.round(s.gap*pad)}px`;
+    return `${b}{box-sizing:border-box;display:flex;flex-direction:column;gap:var(--card-gap);padding:var(--card-pad);font-family:${scope?'var(--pv-font)':'inherit'};font-size:var(--card-text-size);line-height:1.5;text-align:start;text-decoration:none;color:var(--card-text);background:var(--card-bg);border:0 var(--card-border-style) var(--card-border);border-width:var(--card-border-w)${accent};border-radius:var(--card-radius);box-shadow:var(--card-shadow)}
+${link}{cursor:pointer;transition:background var(--card-dur),border-color var(--card-dur),box-shadow var(--card-dur),transform var(--card-dur)}
+${on('hover','is-hover')}{background:var(--card-bg-hover);border-color:var(--card-border-hover)${s.side==='none'?'':`;border-${s.side}-color:var(--card-accent)`};box-shadow:var(--card-shadow-hover);transform:translateY(var(--card-lift))}
+${on('focus-visible','is-focus')}{outline:var(--card-ring-w) solid var(--card-ring);outline-offset:2px}
+${b}-media{display:block;width:calc(100% + var(--card-pad) * 2);max-width:none;height:auto;object-fit:cover;margin:calc(var(--card-pad) * -1) calc(var(--card-pad) * -1) calc(var(--card-pad) - var(--card-gap));border-radius:var(--card-media-radius)}
+${b}-title{margin:0;font-size:var(--card-title-size);font-weight:var(--card-title-weight);line-height:1.35;color:var(--card-title)}
+${b}-text{margin:0}
+${b}-footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;padding-top:var(--card-gap)}
+${b}-sm{${size(.88,.7)}}
+${b}-lg{${size(1.2,1.4)}}`;
+  },
+  text:{
+    zh:{state:'可點擊',states:['一般','滑過','焦點'],sizes:'尺寸',sm:'小卡片',md:'一般卡片',lg:'大卡片',content:'內容',
+      photo:'週末市集',photoText:'週六 10:00 開始',plan:'專業方案',planText:'適合五人以上的團隊，每月結算。',planFoot:'NT$ 990 / 月',note:'本週報告',noteText:'訂單比上週多 12%。',noteFoot:'今天更新'},
+    en:{state:'Clickable',states:['Default','Hover','Focus'],sizes:'Sizes',sm:'Small',md:'Default',lg:'Large',content:'Content',
+      photo:'Market day',photoText:'Starts Sat 10:00',plan:'Pro plan',planText:'For teams of five or more.',planFoot:'$30 / month',note:'Weekly report',noteText:'Orders are up 12%.',noteFoot:'Updated today'}
+  },
+  preview(lang){
+    const t = this.text[lang];
+    const title = x => `<p class="card-title">${x}</p>`, foot = x => `<div class="card-footer">${x}</div>`;
+    const photo = '<svg class="card-media" viewBox="0 0 200 56" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#8fbfb1" d="M0 0h200v56H0z"/><circle cx="156" cy="18" r="9" fill="#fff4d6"/><path fill="#2f6f5e" d="M0 56l52-36 34 24 26-16 60 28z"/></svg>';
+    return `<div class="line fields still"><small>${t.state}</small>${['','is-hover','is-focus'].map((c,i)=>`<a class="card card-link ${c}">${title(t.states[i])}</a>`).join('')}</div>
+    <div class="line fields"><small>${t.sizes}</small>${[['sm','card-sm'],['md',''],['lg','card-lg']].map(([k,c])=>`<div class="card ${c}">${title(t[k])}</div>`).join('')}</div>
+    <div class="line fields stretch"><small>${t.content}</small><a class="card card-link">${photo}${title(t.photo)}<p class="card-text">${t.photoText}</p></a>${['plan','note'].map(k=>`<div class="card">${title(t[k])}<p class="card-text">${t[k+'Text']}</p>${foot(t[k+'Foot'])}</div>`).join('')}</div>`;
+  },
+  md(css){
+    return `# 卡片樣式規格
+
+請依照這份規格，讓專案的所有卡片使用同一套樣式。
+
+## 要做的事
+1. 把下方的 CSS 原封不動存成 cards.css，放在專案放樣式檔的位置。如果已經有 cards.css，就整份替換。
+2. 在全站共用的入口載入 cards.css 一次，讓每個頁面都能使用。
+3. 把現有的卡片換成下方的 HTML 寫法，並移除原本的外觀樣式。不要改變卡片的內容、順序、連結、功能和事件。
+
+## 使用時機
+- 把同一件事物的圖片、標題、說明和動作放在一起，例如商品、文章、方案。
+- 要讓使用者逐欄比較很多筆資料時用表格，不要用卡片。
+- 不要在卡片裡面再放卡片。
+
+## class
+| class | 用途 |
+| --- | --- |
+| card | 卡片本體 |
+| card-link | 整張都可以點的卡片，和 card 一起加在 <a> 上 |
+| card-media | 卡片最上方的滿版圖片，必須是卡片的第一個元素 |
+| card-title | 標題 |
+| card-text | 說明文字 |
+| card-footer | 底部，放按鈕、價格或日期，會自動靠在卡片最下方 |
+| card-sm、card-lg | 小尺寸、大尺寸，加在 card 旁邊；預設尺寸不用加 |
+
+## 規則
+- 顏色、圓角、內距、框線和陰影只由 cards.css 決定，不要在元件或頁面另外覆寫。
+- 不要直接修改 cards.css。樣式要調整時，我會重新匯出並整份替換。
+- 字型沿用專案現有的字型，不要為卡片另外載入字型。
+- 卡片的寬度和卡片之間的距離由外層的版面決定，例如用 grid 和 gap。
+- 整張卡片前往同一個頁面時才用 card-link，而且裡面不能再放按鈕或其他連結。有多個動作時用一般的 card，把按鈕放在 card-footer。
+- 標題使用符合頁面層級的標題標籤，例如 <h3>。
+- 圖片要寫 width 和 height，避免載入時版面跳動；alt 說明圖片內容，純裝飾的圖片用 alt=""。
+- 滑過和焦點的樣式都已包含在 CSS 裡，不要另外寫。不能點的卡片不要加滑過效果。
+
+## HTML 範例
+\`\`\`html
+<article class="card">
+  <h3 class="card-title">專業方案</h3>
+  <p class="card-text">適合五人以上的團隊，每月結算。</p>
+  <div class="card-footer">
+    <button type="button">選擇方案</button>
+  </div>
+</article>
+
+<!-- 整張可以點 -->
+<a class="card card-link" href="/events/market">
+  <img class="card-media" src="market.jpg" alt="河岸邊的市集攤位" width="640" height="360">
+  <h3 class="card-title">週末市集</h3>
+  <p class="card-text">週六 10:00 開始</p>
+</a>
+
+<div class="card card-sm"><p class="card-text">小卡片</p></div>
+<div class="card card-lg"><p class="card-text">大卡片</p></div>
+\`\`\`
+如果專案有按鈕樣式規格，卡片裡的按鈕請使用那份規格的 class。
+
+## cards.css
+\`\`\`css
+${css}\`\`\`
+
+## 完成後請確認
+- 圖片貼齊卡片的上緣和左右兩側，圓角沒有露出空隙。
+- 可以點的卡片有滑過和焦點樣式，用 Tab 鍵能選到，按 Enter 能前往。
+- 專案裡沒有其他樣式覆寫這些卡片。
+`;
+  }
+};
+
+/* Badges and alerts color their types the same way, so they share these palettes.
+   Each type lists background, text, border, and dot or icon. */
+const tones = map => Object.fromEntries(Object.entries(map).map(([k,[bg,fg,bc,ic]])=>[k,{bg,fg,bc,ic}]));
+const TONES = {
+  soft:tones({neutral:['#f1f3f5','#495057','#ced4da','#868e96'],info:['#e7f0fd','#1c4f9c','#b3cdf5','#2f6fd0'],success:['#e3f1ed','#1f5a4b','#a9d3c7','#2f6f5e'],
+    warning:['#fff4d6','#7a5200','#f0d48a','#b87a00'],danger:['#fdecec','#a51f1f','#f3b8b8','#c92a2a']}),
+  solid:tones({neutral:['#5c636a','#ffffff','#5c636a','#ffffff'],info:['#2563c4','#ffffff','#2563c4','#ffffff'],success:['#2f6f5e','#ffffff','#2f6f5e','#ffffff'],
+    warning:['#f2b705','#1f1a00','#f2b705','#1f1a00'],danger:['#c92a2a','#ffffff','#c92a2a','#ffffff']}),
+  outline:tones({neutral:['#ffffff','#495057','#adb5bd','#868e96'],info:['#ffffff','#1c4f9c','#2f6fd0','#2f6fd0'],success:['#ffffff','#2f6f5e','#2f6f5e','#2f6f5e'],
+    warning:['#ffffff','#7a5200','#b87a00','#b87a00'],danger:['#ffffff','#c92a2a','#c92a2a','#c92a2a']}),
+  industrial:tones({neutral:['#ffffff','#111111','#111111','#111111'],info:['#111111','#ffffff','#111111','#8ec5ff'],success:['#2f6f5e','#ffffff','#111111','#ffffff'],
+    warning:['#f2b705','#111111','#111111','#111111'],danger:['#c92a2a','#ffffff','#111111','#ffffff']}),
+  console:tones({neutral:['#0b1a12','#9fb8a8','#4f6b5a','#9fb8a8'],info:['#0b1620','#7cc7ff','#7cc7ff','#7cc7ff'],success:['#0b1a12','#39ff88','#39ff88','#39ff88'],
+    warning:['#1c1606','#ffd24a','#ffd24a','#ffd24a'],danger:['#1f0b0b','#ff6b6b','#ff6b6b','#ff6b6b']})
+};
+const TONE_KEYS = [['bg','bg'],['fg','fg'],['border','bc'],['mark','ic']];
+const toneVars = (id, variants, s) => Object.fromEntries(variants.flatMap(([v])=>TONE_KEYS.map(([name,k])=>[`--${id}-${v}-${name}`, s[v][k]])));
+const useTone = (id, v) => TONE_KEYS.map(([name])=>`--${id}-${name}:var(--${id}-${v}-${name})`).join(';');
+
+const BADGE = {
+  name:'標籤', file:'badges.css', store:'badge-studio',
+  variants:[['neutral','中性'],['info','資訊'],['success','成功'],['warning','警告'],['danger','錯誤']], variantLabel:'標籤種類',
+  def:{font:0,size:13,weight:600,ls:0,upper:'none',padY:2,padX:8,gap:6,radius:6,bw:0,dot:.5,...TONES.soft},
+  presets:{
+    '淺底':{},
+    '實心':{...TONES.solid},
+    '膠囊':{radius:999,padX:10,bw:1},
+    '外框':{bw:1,weight:500,radius:4,...TONES.outline},
+    '方角工業':{font:2,size:12,weight:700,ls:.06,upper:'uppercase',radius:0,bw:2,...TONES.industrial},
+    '主控台':{font:4,size:12,weight:400,radius:2,bw:1,...TONES.console}
+  },
+  groups:[
+    ['文字',[
+      {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
+      {k:'size',l:'字級',t:'r',min:10,max:20,step:1,u:'px'},
+      {k:'weight',l:'粗細',t:'r',min:300,max:800,step:100,u:''},
+      {k:'ls',l:'字距',t:'r',min:-.02,max:.2,step:.01,u:'em'},
+      {k:'upper',l:'英文大寫',t:'sel',o:['none','uppercase'],ol:['不轉換','全大寫']}]],
+    ['間距',[
+      {k:'padY',l:'上下內距',t:'r',min:0,max:12,step:1,u:'px'},
+      {k:'padX',l:'左右內距',t:'r',min:2,max:24,step:1,u:'px'}]],
+    ['外框與圓角',[
+      {k:'radius',l:'圓角',t:'r',min:0,max:16,step:1,u:'px',pill:true},
+      {k:'bw',l:'框線粗細',t:'r',min:0,max:3,step:1,u:'px'}]],
+    ['圓點',[
+      {k:'dot',l:'圓點大小',t:'r',min:.3,max:.8,step:.05,u:'em'},
+      {k:'gap',l:'圓點間距',t:'r',min:2,max:12,step:1,u:'px'}]],
+    ['顏色',[
+      {k:'bg',l:'背景',t:'c',v:1},{k:'fg',l:'文字',t:'c',v:1},{k:'bc',l:'框線',t:'c',v:1},{k:'ic',l:'圓點',t:'c',v:1}]]
+  ],
+  vars(s){
+    return {
+      '--badge-size':s.size+'px','--badge-weight':s.weight,'--badge-letter':s.ls+'em','--badge-case':s.upper,
+      '--badge-pad-y':s.padY+'px','--badge-pad-x':s.padX+'px','--badge-gap':s.gap+'px',
+      '--badge-radius':s.radius+'px','--badge-border-w':s.bw+'px','--badge-dot':s.dot+'em',
+      ...toneVars('badge', this.variants, s)
+    };
+  },
+  rules(s, scope){
+    const p = scope ? scope+' ' : '', b = p+'.badge';
+    const size = (f, pad) => `--badge-size:${Math.max(10, Math.round(s.size*f))}px;--badge-pad-y:${Math.round(s.padY*pad)}px;--badge-pad-x:${Math.round(s.padX*pad)}px`;
+    return `${b},${b}-neutral{${useTone('badge','neutral')}}
+${this.variants.slice(1).map(([v])=>`${b}-${v}{${useTone('badge',v)}}`).join('\n')}
+${b}{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:var(--badge-gap);font-family:${scope?'var(--pv-font)':'inherit'};font-size:var(--badge-size);font-weight:var(--badge-weight);letter-spacing:var(--badge-letter);text-transform:var(--badge-case);line-height:1.5;white-space:nowrap;vertical-align:middle;padding:var(--badge-pad-y) var(--badge-pad-x);border:var(--badge-border-w) solid var(--badge-border);border-radius:var(--badge-radius);background:var(--badge-bg);color:var(--badge-fg)}
+${b}-dot::before{content:"";flex:none;width:var(--badge-dot);height:var(--badge-dot);border-radius:50%;background:var(--badge-mark)}
+${b}-sm{${size(.85,.7)}}
+${b}-lg{${size(1.2,1.5)}}`;
+  },
+  text:{
+    zh:{type:'種類',labels:{neutral:'草稿',info:'處理中',success:'已完成',warning:'快到期',danger:'失敗'},dot:'圓點',
+      sizes:'尺寸',sm:'小標籤',md:'一般標籤',lg:'大標籤',content:'內容',order:'訂單 1042',paid:'已付款',inbox:'收件匣',plan:'專業方案',isNew:'新功能'},
+    en:{type:'Types',labels:{neutral:'Draft',info:'Running',success:'Done',warning:'Expiring',danger:'Failed'},dot:'Dot',
+      sizes:'Sizes',sm:'Small',md:'Default',lg:'Large',content:'Content',order:'Order 1042',paid:'Paid',inbox:'Inbox',plan:'Pro plan',isNew:'New'}
+  },
+  preview(lang){
+    const t = this.text[lang];
+    const badge = (v, text, cls='') => `<span class="badge badge-${v} ${cls}">${text}</span>`;
+    const all = cls => this.variants.map(([v])=>badge(v, t.labels[v], cls)).join('');
+    return `<div class="line"><small>${t.type}</small>${all('')}</div>
+    <div class="line"><small>${t.dot}</small>${all('badge-dot')}</div>
+    <div class="line"><small>${t.sizes}</small>${badge('info',t.sm,'badge-sm')}${badge('info',t.md)}${badge('info',t.lg,'badge-lg')}</div>
+    <div class="line"><small>${t.content}</small>${[[t.order,'success',t.paid,'badge-dot'],[t.inbox,'danger','12',''],[t.plan,'info',t.isNew,'']].map(([text,v,label,c])=>`<span class="badge-host">${text} ${badge(v,label,c)}</span>`).join('')}</div>`;
+  },
+  md(css){
+    return `# 標籤樣式規格
+
+請依照這份規格，讓專案的所有狀態標籤、分類標籤和數量標籤使用同一套樣式。
+
+## 要做的事
+1. 把下方的 CSS 原封不動存成 badges.css，放在專案放樣式檔的位置。如果已經有 badges.css，就整份替換。
+2. 在全站共用的入口載入 badges.css 一次，讓每個頁面都能使用。
+3. 把現有的標籤依意思換成下方的 class，並移除原本的外觀樣式。不要改變標籤的文字和顯示條件。
+
+## 標籤種類
+每個標籤都要有 badge，再加上一個種類：
+
+| 種類 | class | 使用時機 |
+| --- | --- | --- |
+| 中性 | badge badge-neutral | 一般分類，或沒有好壞之分的狀態，例如草稿、已封存 |
+| 資訊 | badge badge-info | 進行中或需要留意的新資訊，例如處理中、新功能 |
+| 成功 | badge badge-success | 順利完成或正常，例如已付款、已上線 |
+| 警告 | badge badge-warning | 還沒出錯，但需要處理，例如快到期、庫存偏低 |
+| 錯誤 | badge badge-danger | 失敗或已中斷，例如付款失敗；也用於未讀數量 |
+
+加上 badge-dot 會在文字前面顯示圓點，適合表示目前狀態。
+尺寸：預設不用加 class；小標籤加 badge-sm，大標籤加 badge-lg。
+
+## 規則
+- 顏色、圓角、內距和字級只由 badges.css 決定，不要在元件或頁面另外覆寫。
+- 不要直接修改 badges.css。樣式要調整時，我會重新匯出並整份替換。
+- 字型沿用專案現有的字型，不要為標籤另外載入字型。
+- 同一種狀態在整個專案都用同一個種類和同一段文字。
+- 標籤一定要有文字或數字，不能只靠顏色或圓點表達意思。文字保持簡短，標籤不會換行。
+- 標籤只用來顯示，加在 <span> 上。可以點的篩選條件或動作請用按鈕。
+- 只有數字的標籤，要讓螢幕報讀軟體知道數字的意思，例如在外層的連結加上 aria-label="收件匣，12 封未讀"。
+
+## HTML 範例
+\`\`\`html
+<span class="badge badge-neutral">草稿</span>
+<span class="badge badge-info">處理中</span>
+<span class="badge badge-success">已完成</span>
+<span class="badge badge-warning">快到期</span>
+<span class="badge badge-danger">失敗</span>
+
+<span class="badge badge-success badge-dot">已上線</span>
+<span class="badge badge-info badge-sm">小標籤</span>
+<span class="badge badge-info badge-lg">大標籤</span>
+
+<a href="/inbox" aria-label="收件匣，12 封未讀">收件匣 <span class="badge badge-danger">12</span></a>
+\`\`\`
+
+## badges.css
+\`\`\`css
+${css}\`\`\`
+
+## 完成後請確認
+- 五種標籤的文字都看得清楚，而且和旁邊的文字對齊。
+- 相同的狀態在每個頁面看起來都一樣。
+- 專案裡沒有其他樣式覆寫這些標籤。
+`;
+  }
+};
+
+const ALERT = {
+  name:'提示訊息', file:'alerts.css', store:'alert-studio',
+  variants:[['info','資訊'],['success','成功'],['warning','警告'],['danger','錯誤']], variantLabel:'訊息種類',
+  icons:{info:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v5M12 7.5h.01',success:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 12.5l3 3 5-6',
+    warning:'M12 4L2.5 20h19zM12 10v4M12 17h.01',danger:'M8 3h8l5 5v8l-5 5H8l-5-5V8zM9.5 9.5l5 5M14.5 9.5l-5 5'},
+  def:{font:0,size:14,tweight:700,padY:10,padX:14,gap:10,radius:8,bw:1,aw:0,ishow:'block',isize:20,iw:2,
+    pos:'br',tw:360,shadow:3,sc:'#000000',dur:200,info:TONES.soft.info,success:TONES.soft.success,warning:TONES.soft.warning,danger:TONES.soft.danger},
+  presets:{
+    '淺底':{},
+    '實心':{bw:0,...TONES.solid},
+    '外框':{bw:2,radius:12,...TONES.outline},
+    '左側色條':{aw:5,radius:4,...tones({info:['#ffffff','#212529','#dee2e6','#2f6fd0'],success:['#ffffff','#212529','#dee2e6','#2f6f5e'],
+      warning:['#ffffff','#212529','#dee2e6','#b87a00'],danger:['#ffffff','#212529','#dee2e6','#c92a2a']})},
+    '方角工業':{font:2,radius:0,bw:2,iw:2.5,shadow:0,...TONES.industrial},
+    '主控台':{font:4,size:13,tweight:600,radius:2,isize:18,iw:1.5,shadow:0,...TONES.console}
+  },
+  groups:[
+    ['文字',[
+      {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
+      {k:'size',l:'字級',t:'r',min:11,max:20,step:1,u:'px'},
+      {k:'tweight',l:'標題粗細',t:'r',min:300,max:800,step:100,u:''}]],
+    ['間距',[
+      {k:'padY',l:'上下內距',t:'r',min:4,max:28,step:1,u:'px'},
+      {k:'padX',l:'左右內距',t:'r',min:4,max:32,step:1,u:'px'},
+      {k:'gap',l:'圖示間距',t:'r',min:4,max:20,step:1,u:'px'}]],
+    ['外框與圓角',[
+      {k:'radius',l:'圓角',t:'r',min:0,max:24,step:1,u:'px'},
+      {k:'bw',l:'框線粗細',t:'r',min:0,max:4,step:1,u:'px'},
+      {k:'aw',l:'左側色條',t:'r',min:0,max:10,step:1,u:'px',note:'顏色和圖示相同；0 表示不顯示。'}]],
+    ['圖示',[
+      {k:'ishow',l:'圖示',t:'sel',o:['block','none'],ol:['顯示','隱藏']},
+      {k:'isize',l:'圖示大小',t:'r',min:12,max:32,step:1,u:'px'},
+      {k:'iw',l:'圖示粗細',t:'r',min:1,max:3,step:.5,u:''}]],
+    ['顏色',[
+      {k:'bg',l:'背景',t:'c',v:1},{k:'fg',l:'文字',t:'c',v:1},{k:'ic',l:'圖示',t:'c',v:1},{k:'bc',l:'框線',t:'c',v:1}]],
+    ['浮動通知',[
+      {k:'pos',l:'出現位置',t:'sel',o:['br','tr','bc','tc'],ol:['右下','右上','下方置中','上方置中'],note:'預覽只顯示外觀，位置會在專案裡生效。'},
+      {k:'tw',l:'最大寬度',t:'r',min:240,max:560,step:10,u:'px',note:'預覽的寬度有限，可能看不出差別。'},
+      {k:'shadow',l:'陰影',t:'r',min:0,max:3,step:1,u:''},
+      {k:'sc',l:'陰影顏色',t:'c'},
+      {k:'dur',l:'出現時間',t:'r',min:0,max:600,step:20,u:'ms'}]]
+  ],
+  vars(s){
+    return {
+      '--alert-size':s.size+'px','--alert-title-weight':s.tweight,'--alert-pad-y':s.padY+'px','--alert-pad-x':s.padX+'px','--alert-gap':s.gap+'px',
+      '--alert-radius':s.radius+'px','--alert-border-w':s.bw+'px','--alert-icon-size':s.isize+'px',
+      ...toneVars('alert', this.variants, s),
+      ...Object.fromEntries(this.variants.map(([v])=>[`--alert-${v}-icon`, svgUrl(this.icons[v], '#000000', s.iw)])),
+      '--alert-close-icon':svgUrl('M6 6l12 12M18 6L6 18', '#000000', s.iw),
+      '--toast-inset':{br:'auto 16px 16px auto',tr:'16px 16px auto auto',bc:'auto 0 16px 0',tc:'16px 0 auto 0'}[s.pos],
+      '--toast-shift':s.pos[0]==='t' ? '-12px' : '12px',
+      '--toast-width':s.tw+'px','--toast-shadow':shadowOf(s),'--toast-dur':s.dur+'ms'
+    };
+  },
+  rules(s, scope){
+    const p = scope ? scope+' ' : '', b = p+'.alert';
+    const use = v => `${useTone('alert',v)};--alert-icon:var(--alert-${v}-icon)`;
+    const size = (f, pad) => `--alert-size:${Math.round(s.size*f)}px;--alert-icon-size:${Math.round(s.isize*f)}px;--alert-pad-y:${Math.round(s.padY*pad)}px;--alert-pad-x:${Math.round(s.padX*pad)}px`;
+    const mask = x => `-webkit-mask:var(${x}) center / contain no-repeat;mask:var(${x}) center / contain no-repeat`;
+    return `${b},${b}-info{${use('info')}}
+${this.variants.slice(1).map(([v])=>`${b}-${v}{${use(v)}}`).join('\n')}
+${b}{box-sizing:border-box;display:flex;align-items:flex-start;gap:var(--alert-gap);padding:var(--alert-pad-y) var(--alert-pad-x);font-family:${scope?'var(--pv-font)':'inherit'};font-size:var(--alert-size);line-height:1.5;border:var(--alert-border-w) solid var(--alert-border)${s.aw?`;border-left:${s.aw}px solid var(--alert-mark)`:''};border-radius:var(--alert-radius);background:var(--alert-bg);color:var(--alert-fg)}
+${b}::before{content:"";display:${s.ishow};flex:none;width:var(--alert-icon-size);height:var(--alert-icon-size);margin-top:calc((1.5em - var(--alert-icon-size)) / 2);background:var(--alert-mark);${mask('--alert-icon')}}
+${b}-body{flex:1;min-width:0;overflow-wrap:anywhere}
+${b}-title,${b}-text{margin:0}
+${b}-title{font-weight:var(--alert-title-weight)}
+${b}-close{appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;display:grid;place-items:center;width:24px;height:24px;margin:calc((1.5em - 24px) / 2) -4px 0 0;padding:0;border:0;border-radius:4px;background:none;color:inherit;font:inherit;cursor:pointer}
+${b}-close::before{content:"";width:16px;height:16px;background:currentColor;${mask('--alert-close-icon')}}
+${b}-close:hover{background:color-mix(in srgb, currentColor 16%, transparent)}
+${b}-close:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+${b}-sm{${size(.88,.7)}}
+${b}-lg{${size(1.15,1.4)}}
+${p}.toast-region{position:fixed;inset:var(--toast-inset);z-index:1000;display:grid;gap:8px;width:min(var(--toast-width), calc(100% - 32px));margin-inline:auto;pointer-events:none}
+${p}.toast{box-shadow:var(--toast-shadow);pointer-events:auto;animation:toast-in var(--toast-dur) ease-out}
+@keyframes toast-in{from{opacity:0;transform:translateY(var(--toast-shift))}}
+@media (prefers-reduced-motion: reduce){${p}.toast{animation:none}}`;
+  },
+  text:{
+    zh:{type:'種類',labels:{info:'有新版本可以更新',success:'已儲存變更',warning:'方案三天後到期',danger:'付款失敗'},
+      sizes:'尺寸',sm:'小訊息',md:'一般訊息',lg:'大訊息',content:'內容',title:'無法上傳檔案',body:'檔案超過 10 MB，請壓縮後再試。',toast:'浮動通知',toastBody:'已複製連結',close:'關閉'},
+    en:{type:'Types',labels:{info:'An update is available',success:'Changes saved',warning:'Plan ends in 3 days',danger:'Payment failed'},
+      sizes:'Sizes',sm:'Small',md:'Default',lg:'Large',content:'Content',title:'Upload failed',body:'The file is over 10 MB. Compress it and try again.',toast:'Toast',toastBody:'Link copied',close:'Close'}
+  },
+  preview(lang){
+    const t = this.text[lang];
+    const alert = (v, title, text='', cls='', close=false) => `<div class="alert alert-${v} ${cls}"><div class="alert-body">${title?`<p class="alert-title">${title}</p>`:''}${text?`<p class="alert-text">${text}</p>`:''}</div>${close?`<button class="alert-close" type="button" aria-label="${t.close}"></button>`:''}</div>`;
+    return `<div class="line fields two"><small>${t.type}</small>${this.variants.map(([v])=>alert(v,'',t.labels[v])).join('')}</div>
+    <div class="line fields"><small>${t.sizes}</small>${alert('info','',t.sm,'alert-sm')}${alert('info','',t.md)}${alert('info','',t.lg,'alert-lg')}</div>
+    <div class="line fields two"><small>${t.content}</small>${alert('danger',t.title,t.body,'',true)}${alert('success',t.toast,t.toastBody,'toast',true)}</div>`;
+  },
+  md(css){
+    return `# 提示訊息樣式規格
+
+請依照這份規格，讓專案的所有提示訊息和浮動通知（toast）使用同一套樣式。
+
+## 要做的事
+1. 把下方的 CSS 原封不動存成 alerts.css，放在專案放樣式檔的位置。如果已經有 alerts.css，就整份替換。
+2. 在全站共用的入口載入 alerts.css 一次，讓每個頁面都能使用。
+3. 把現有的提示訊息換成下方的 HTML 寫法，並移除原本的外觀樣式。不要改變訊息的文字、出現條件和功能。
+4. 專案需要浮動通知時，加入下方的程式。已經有浮動通知功能時，保留原本的功能，只換成這裡的 class。
+
+## 使用時機
+| 形式 | 使用時機 |
+| --- | --- |
+| 頁面內的提示訊息 | 和目前頁面或某個區塊有關，需要一直看得到，例如表單無法送出、方案快到期 |
+| 浮動通知 | 動作完成後的簡短回報，錯過也沒關係，例如已儲存、已複製 |
+
+單一欄位的錯誤請寫在欄位下方。需要使用者先做決定才能繼續時用對話框。
+
+## 訊息種類
+每則訊息都要有 alert，再加上一個種類：
+
+| 種類 | class | 使用時機 |
+| --- | --- | --- |
+| 資訊 | alert alert-info | 補充說明，不需要馬上處理 |
+| 成功 | alert alert-success | 動作順利完成 |
+| 警告 | alert alert-warning | 還沒出錯，但需要留意 |
+| 錯誤 | alert alert-danger | 動作失敗，或有問題必須處理 |
+
+## 其他 class
+| class | 用途 |
+| --- | --- |
+| alert-body | 包住標題和內文，每則訊息都要有 |
+| alert-title、alert-text | 標題、內文；只有一句話時用 alert-text 就好 |
+| alert-close | 關閉按鈕，叉叉已包含在 CSS 裡 |
+| alert-sm、alert-lg | 小尺寸、大尺寸；預設尺寸不用加 |
+| toast | 浮動通知，加在 alert 旁邊 |
+| toast-region | 放浮動通知的容器，整個網站只有一個 |
+
+## 規則
+- 尺寸、顏色、圓角、圖示和陰影只由 alerts.css 決定，不要在元件或頁面另外覆寫。
+- 不要直接修改 alerts.css。樣式要調整時，我會重新匯出並整份替換。
+- 字型沿用專案現有的字型，不要為提示訊息另外載入字型。
+- 種類的圖示已包含在 CSS 裡，不要另外加圖示。
+- 文字要說明發生什麼事，錯誤訊息還要說明怎麼解決，不能只靠顏色或圖示表達。
+- 使用者操作後才出現的訊息，錯誤用 role="alert"，其他用 role="status"。頁面載入時就有的訊息不用加 role。
+- 關閉按鈕要有 aria-label。必須處理的錯誤不要提供關閉按鈕。
+- 錯誤不要只用浮動通知顯示，也不要讓錯誤通知自動消失。
+
+## HTML 範例
+\`\`\`html
+<div class="alert alert-info">
+  <div class="alert-body"><p class="alert-text">有新版本可以更新</p></div>
+</div>
+
+<!-- 操作後才出現，有標題，可以關閉 -->
+<div class="alert alert-danger" role="alert">
+  <div class="alert-body">
+    <p class="alert-title">無法上傳檔案</p>
+    <p class="alert-text">檔案超過 10 MB，請壓縮後再試。</p>
+  </div>
+  <button class="alert-close" type="button" aria-label="關閉"></button>
+</div>
+
+<!-- 浮動通知的容器，放在 body 的最後面，頁面載入時就要存在 -->
+<div class="toast-region" role="status"></div>
+\`\`\`
+
+## 程式
+如果專案使用 React、Vue 等框架，請改用框架的寫法，行為保持相同。
+\`\`\`js
+// type 是 info、success、warning 或 danger
+function showToast(type, message) {
+  const toast = document.createElement('div');
+  toast.className = 'alert toast alert-' + type;
+
+  const body = document.createElement('div');
+  body.className = 'alert-body';
+  const text = document.createElement('p');
+  text.className = 'alert-text';
+  text.textContent = message;
+  body.append(text);
+
+  const close = document.createElement('button');
+  close.className = 'alert-close';
+  close.type = 'button';
+  close.setAttribute('aria-label', '關閉');
+  toast.append(body, close);
+  document.querySelector('.toast-region').append(toast);
+
+  // 錯誤通知會留著，其他的 5 秒後消失；滑鼠或鍵盤停在通知上時不會消失
+  if (type === 'danger') return;
+  let timer;
+  const start = () => { clearTimeout(timer); timer = setTimeout(() => toast.remove(), 5000); };
+  const stop = () => clearTimeout(timer);
+  toast.addEventListener('mouseenter', stop);
+  toast.addEventListener('mouseleave', start);
+  toast.addEventListener('focusin', stop);
+  toast.addEventListener('focusout', start);
+  start();
+}
+
+document.addEventListener('click', event => {
+  const close = event.target.closest('.alert-close');
+  if (close) close.closest('.alert').remove();
+});
+\`\`\`
+
+## alerts.css
+\`\`\`css
+${css}\`\`\`
+
+## 完成後請確認
+- 四種訊息的顏色和圖示都正確，文字看得清楚。
+- 文字很長或在手機上時會自動換行，不會超出畫面。
+- 關閉按鈕用滑鼠和鍵盤都能操作。
+- 專案裡沒有其他樣式覆寫這些提示訊息。
+`;
+  }
+};
+
+function progressColors(fill,track,bc){return {fill,track,bc}}
+const PROGRESS = {
+  name:'進度條', file:'progress.css', store:'progress-studio',
+  variants:[['normal','進行中'],['success','完成'],['danger','失敗']], variantLabel:'進度狀態',
+  def:{font:0,size:14,weight:600,gap:6,h:8,radius:999,bw:0,pattern:'none',dur:300,cycle:1600,
+    normal:progressColors('#3b5bdb','#d5dcf5','#3b5bdb'),success:progressColors('#2f8f6f','#cfe5dd','#2f8f6f'),danger:progressColors('#d64545','#f5d5d5','#d64545')},
+  presets:{
+    '圓角':{},
+    '細線':{h:3,radius:0,weight:500,normal:progressColors('#5c636a','#ced4da','#5c636a'),success:progressColors('#2f8f6f','#ced4da','#2f8f6f'),danger:progressColors('#d64545','#ced4da','#d64545')},
+    '粗條紋':{h:16,pattern:'stripe'},
+    '外框':{h:14,bw:2,normal:progressColors('#3b5bdb','#ffffff','#3b5bdb'),success:progressColors('#2f8f6f','#ffffff','#2f8f6f'),danger:progressColors('#d64545','#ffffff','#d64545')},
+    '方角工業':{font:2,weight:700,h:16,radius:0,bw:2,pattern:'stripe',normal:progressColors('#f2b705','#ffffff','#111111'),success:progressColors('#2f6f5e','#ffffff','#111111'),danger:progressColors('#c92a2a','#ffffff','#111111')},
+    '主控台':{font:4,weight:400,h:12,radius:0,bw:1,normal:progressColors('#39ff88','#0b1a12','#4f8a68'),success:progressColors('#7cc7ff','#0b1620','#3d7ea8'),danger:progressColors('#ff6b6b','#1f0b0b','#a84444')}
+  },
+  groups:[
+    ['文字',[
+      {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
+      {k:'size',l:'字級',t:'r',min:11,max:24,step:1,u:'px'},
+      {k:'weight',l:'標籤粗細',t:'r',min:300,max:800,step:100,u:''},
+      {k:'gap',l:'標籤間距',t:'r',min:0,max:20,step:1,u:'px'}]],
+    ['進度條',[
+      {k:'h',l:'粗細',t:'r',min:2,max:32,step:1,u:'px'},
+      {k:'radius',l:'圓角',t:'r',min:0,max:16,step:1,u:'px',pill:true},
+      {k:'bw',l:'框線粗細',t:'r',min:0,max:4,step:1,u:'px'},
+      {k:'pattern',l:'花紋',t:'sel',o:['none','stripe'],ol:['純色','斜條紋']}]],
+    ['顏色',[
+      {k:'fill',l:'進度',t:'c',v:1},{k:'track',l:'軌道',t:'c',v:1},{k:'bc',l:'框線',t:'c',v:1}]],
+    ['動畫',[
+      {k:'dur',l:'前進時間',t:'r',min:0,max:1000,step:50,u:'ms',note:'進度改變時，長度變化所花的時間。'},
+      {k:'cycle',l:'循環時間',t:'r',min:800,max:4000,step:100,u:'ms',note:'不知道進度時，色塊移動一次的時間。'}]]
+  ],
+  vars(s){
+    return {
+      '--progress-label-size':s.size+'px','--progress-label-weight':s.weight,'--progress-gap':s.gap+'px',
+      '--progress-h':s.h+'px','--progress-radius':s.radius+'px','--progress-border-w':s.bw+'px',
+      '--progress-pattern':s.pattern==='none' ? 'none' : 'repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 12px)',
+      ...Object.fromEntries(this.variants.flatMap(([v])=>[['fill','fill'],['track','track'],['border','bc']].map(([name,k])=>[`--progress-${v}-${name}`, s[v][k]]))),
+      '--progress-dur':s.dur+'ms','--progress-cycle':s.cycle+'ms'
+    };
+  },
+  rules(s, scope){
+    const p = scope ? scope+' ' : '', b = p+'.progress';
+    const use = v => ['fill','track','border'].map(k=>`--progress-${k}:var(--progress-${v}-${k})`).join(';');
+    // A browser drops a whole rule when it does not know one of its selectors, so each engine gets its own.
+    const fill = `background-color:var(--progress-fill);background-image:var(--progress-pattern);border-radius:var(--progress-radius)`;
+    return `${b}{${use('normal')}}
+${b}-success{${use('success')}}
+${b}-danger{${use('danger')}}
+${b}{appearance:none;-webkit-appearance:none;box-sizing:border-box;display:block;width:100%;height:var(--progress-h);margin:0;overflow:hidden;border:var(--progress-border-w) solid var(--progress-border);border-radius:var(--progress-radius);background:var(--progress-track)}
+${b}::-webkit-progress-bar{background:none}
+${b}::-webkit-progress-value{${fill};transition:width var(--progress-dur)}
+${b}::-moz-progress-bar{${fill};transition:width var(--progress-dur)}
+${b}:indeterminate{background:linear-gradient(var(--progress-fill), var(--progress-fill)) 50% 0 / 40% 100% no-repeat var(--progress-track);animation:progress-slide var(--progress-cycle) ease-in-out infinite}
+${b}:indeterminate::-webkit-progress-value{background:none}
+${b}:indeterminate::-moz-progress-bar{background:none}
+${b}-sm{--progress-h:${Math.max(2, Math.round(s.h*.6))}px}
+${b}-lg{--progress-h:${Math.round(s.h*1.6)}px}
+${b}-field{display:grid;grid-template-columns:minmax(0, 1fr) auto;gap:var(--progress-gap) 12px;font-family:${scope?'var(--pv-font)':'inherit'};font-size:var(--progress-label-size);line-height:1.4}
+${b}-field .progress{grid-column:1 / -1}
+${b}-label{font-weight:var(--progress-label-weight)}
+${b}-value{font-variant-numeric:tabular-nums}
+@keyframes progress-slide{from{background-position:-67% 0}to{background-position:167% 0}}
+@media (prefers-reduced-motion: reduce){${b}:indeterminate{animation:none}}`;
+  },
+  text:{
+    zh:{state:'狀態',normal:'上傳照片',success:'備份',danger:'匯出報表',done:'完成',failed:'失敗',
+      sizes:'尺寸',sm:'小',md:'一般',lg:'大',content:'內容',wait:'正在連線',waitValue:'請稍候',step:'填寫資料',stepValue:'第 2 步，共 5 步'},
+    en:{state:'States',normal:'Uploading',success:'Backup',danger:'Export',done:'Done',failed:'Failed',
+      sizes:'Sizes',sm:'Small',md:'Default',lg:'Large',content:'Content',wait:'Connecting',waitValue:'Please wait',step:'Your details',stepValue:'Step 2 of 5'}
+  },
+  preview(lang, pane){
+    const t = this.text[lang];
+    const bar = (value, attrs='', cls='') => `<progress class="progress ${cls}" ${value===null?'':`max="100" value="${value}"`} ${attrs}></progress>`;
+    const field = (k, note, value, cls='') => `<div class="progress-field"><label class="progress-label" for="${pane}-${k}">${t[k]}</label><span class="progress-value">${note}</span>${bar(value, `id="${pane}-${k}"`, cls)}</div>`;
+    return `<div class="line fields"><small>${t.state}</small>${field('normal','60%',60)}${field('success',t.done,100,'progress-success')}${field('danger',t.failed,35,'progress-danger')}</div>
+    <div class="line fields"><small>${t.sizes}</small>${[['sm','progress-sm'],['md',''],['lg','progress-lg']].map(([k,c])=>bar(50,`aria-label="${t[k]}"`,c)).join('')}</div>
+    <div class="line fields two"><small>${t.content}</small>${field('wait',t.waitValue,null)}${field('step',t.stepValue,40)}</div>`;
+  },
+  md(css){
+    return `# 進度條樣式規格
+
+請依照這份規格，讓專案的所有進度條使用同一套樣式。
+
+## 要做的事
+1. 把下方的 CSS 原封不動存成 progress.css，放在專案放樣式檔的位置。如果已經有 progress.css，就整份替換。
+2. 在全站共用的入口載入 progress.css 一次，讓每個頁面都能使用。
+3. 把現有的進度條換成下方的 HTML 寫法，並移除原本的外觀樣式。不要改變進度的計算方式、更新時機和功能。
+
+## 使用時機
+- 顯示一件工作完成了多少，例如上傳、匯出、多步驟表單。
+- 知道進度時寫 value；不知道進度時不要寫 value，會自動變成持續移動的動畫。
+- 不到 1 秒就會完成的工作不用顯示進度條。
+- 讓使用者調整數值時用滑桿，不要用進度條。
+
+## class
+| class | 用途 |
+| --- | --- |
+| progress | 進度條本體，加在 <progress> 上 |
+| progress-success | 工作完成，加在 progress 旁邊 |
+| progress-danger | 工作失敗，加在 progress 旁邊 |
+| progress-field | 包住標籤、進度文字和進度條的外層 |
+| progress-label | 工作名稱，加在 <label> 上 |
+| progress-value | 進度文字，例如 60%、完成、失敗 |
+| progress-sm、progress-lg | 小尺寸、大尺寸，加在 progress 旁邊；預設尺寸不用加 |
+
+## 規則
+- 尺寸、顏色、圓角和動畫只由 progress.css 決定，不要在元件或頁面另外覆寫。
+- 不要直接修改 progress.css。樣式要調整時，我會重新匯出並整份替換。
+- 字型沿用專案現有的字型，不要為進度條另外載入字型。
+- 使用原生的 <progress>，不要用 <div> 重做。
+- 進度條會填滿外層的寬度，寬度由外層的版面決定。
+- 更新進度時只改 value 屬性和 progress-value 的文字，不要另外設定寬度。
+- 每個進度條都要有標籤，用 for 對應進度條的 id。畫面上放不下標籤時改用 aria-label。
+- 完成或失敗時，除了換 class，也要更新 progress-value 的文字，不能只靠顏色表達。失敗時停在當時的進度，並告訴使用者怎麼處理。
+- 進度只能往前，不要倒退。
+
+## HTML 範例
+\`\`\`html
+<div class="progress-field">
+  <label class="progress-label" for="upload">上傳照片</label>
+  <span class="progress-value">60%</span>
+  <progress class="progress" id="upload" max="100" value="60"></progress>
+</div>
+
+<!-- 不知道進度 -->
+<div class="progress-field">
+  <label class="progress-label" for="connect">正在連線</label>
+  <span class="progress-value">請稍候</span>
+  <progress class="progress" id="connect"></progress>
+</div>
+
+<progress class="progress progress-success" max="100" value="100" aria-label="備份完成"></progress>
+<progress class="progress progress-danger" max="100" value="35" aria-label="匯出失敗"></progress>
+<progress class="progress progress-sm" max="100" value="50" aria-label="小進度條"></progress>
+<progress class="progress progress-lg" max="100" value="50" aria-label="大進度條"></progress>
+\`\`\`
+
+## progress.css
+\`\`\`css
+${css}\`\`\`
+
+## 完成後請確認
+- 0%、一半和 100% 的長度都正確，進行中、完成和失敗的顏色不同。
+- 不知道進度時，色塊會持續移動；系統設定減少動態效果時會停住。
+- 專案裡沒有其他樣式覆寫這些進度條。
+`;
+  }
+};
+
+const COMPONENTS = {button:BUTTON, switch:SWITCH, segmented:SEGMENTED, input:INPUT, select:SELECT, check:CHECK, slider:SLIDER,
+  card:CARD, badge:BADGE, alert:ALERT, progress:PROGRESS};
 
 // Build a complete settings object, falling back to the default for anything missing or malformed.
 function clean(comp, j){
@@ -1443,14 +2106,17 @@ let current = store.get('studio-component');
 if (!Object.hasOwn(COMPONENTS, current ?? '')) current = 'button';
 let comp = COMPONENTS[current], w = work[current];
 
+// Spread a one-line rule over several lines. An at-rule such as @keyframes holds rules instead of declarations.
+function formatRule(line, pad=''){
+  const i = line.indexOf('{'), body = line.slice(i+1,-1);
+  const inner = line[0]==='@' ? body.match(/[^{}]+\{[^{}]*\}/g).map(rule=>formatRule(rule, pad+'  '))
+    : body.split(';').map(d=>`${pad}  ${d.replace(':',': ')};`);
+  return `${pad}${line.slice(0,i).replace(/,/g,',\n'+pad)} {\n${inner.join('\n')}\n${pad}}`;
+}
 function cssExport(){
   const v = Object.entries(comp.vars(w.s)).map(([k,x])=>`  ${k}: ${x};`).join('\n');
-  const body = comp.rules(w.s).split('\n').map(line=>{
-    const i = line.indexOf('{');
-    const decls = line.slice(i+1,-1).split(';').map(d=>'  '+d.replace(':',': ')+';').join('\n');
-    return `${line.slice(0,i).replace(/,/g,',\n')} {\n${decls}\n}`;
-  }).join('\n\n');
-  return `/* ${comp.name}樣式（由 Button Style Studio 產生） */\n:root {\n${v}\n}\n\n${body}\n`;
+  const body = comp.rules(w.s).split('\n').map(line=>formatRule(line)).join('\n\n');
+  return `/* ${comp.name}樣式（由 UI Style Studio 產生） */\n:root {\n${v}\n}\n\n${body}\n`;
 }
 let lang = store.get('btn-studio-preview-lang')==='en' ? 'en' : 'zh';
 function renderPreview(){

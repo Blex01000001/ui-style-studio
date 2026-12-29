@@ -1,18 +1,18 @@
 # UI Style Studio
 
-A browser tool for designing consistent buttons and form controls and handing them to [Claude Code](https://claude.com/claude-code). Adjust the settings, check the live preview, then copy one export that contains the rules, the CSS and HTML examples.
+A browser tool for designing consistent buttons, form controls, cards and messages and handing them to [Claude Code](https://claude.com/claude-code). Adjust the settings, check the live preview, then copy one export that contains the rules, the CSS and HTML examples.
 
 **Live page:** https://blex01000001.github.io/ui-style-studio/
 
-![Button Style Studio with the text input preview on top, the component list and settings in the middle and the export at the bottom](docs/screenshot.png)
+![UI Style Studio with the text input preview on top, the component list and settings in the middle and the export at the bottom](docs/screenshot.png)
 
 The controls and the exported instructions are in Traditional Chinese. The preview text can be switched between Chinese and English.
 
 ## Features
 
-- **Seven components:** buttons (按鈕), toggle switches (開關), segmented buttons (分段按鈕), text inputs (輸入框), selects (下拉選單), checkboxes and radio buttons (勾選框與單選鈕) and sliders (滑桿), each with its own settings, presets and export.
+- **Eleven components:** buttons (按鈕), toggle switches (開關), segmented buttons (分段按鈕), text inputs (輸入框), selects (下拉選單), checkboxes and radio buttons (勾選框與單選鈕), sliders (滑桿), cards (卡片), badges (標籤), alerts and toasts (提示訊息) and progress bars (進度條), each with its own settings, presets and export.
 - **Three button types:** primary, secondary and danger, each with its own colors.
-- **Separate colors** for on and off switches, for selected and unselected options, and for normal and invalid fields.
+- **Separate colors** for on and off switches, for selected and unselected options, for normal and invalid fields, and for each type of badge, alert and progress bar.
 - **Live preview:** the states of each component, such as hover, focus, error and disabled, plus three sizes, on light and dark backgrounds.
 - **Adjustable styles:** text, size, spacing, border, corner radius, colors, shadow and interaction effects.
 - **Presets:** six built-in styles per component, and you can save your own.
@@ -131,6 +131,79 @@ The filled part of the track follows `--slider-pos`, a number from 0 to 1. The e
 </div>
 ```
 
+### Card classes
+
+| Class | Purpose |
+| --- | --- |
+| `card` | The card itself |
+| `card-link` | Added to an `<a class="card">` when the whole card is one link |
+| `card-media` | Full-width image, always the first element in the card |
+| `card-title`, `card-text`, `card-footer` | Title, text and bottom row |
+| `card-sm`, `card-lg` | Small and large sizes |
+
+```html
+<a class="card card-link" href="/events/market">
+  <img class="card-media" src="market.jpg" alt="Market stalls by the river" width="640" height="360">
+  <h3 class="card-title">Weekend market</h3>
+  <p class="card-text">Starts Saturday at 10:00</p>
+</a>
+```
+
+### Badge classes
+
+Every badge uses `badge` plus one type.
+
+| Class | Purpose |
+| --- | --- |
+| `badge-neutral`, `badge-info`, `badge-success`, `badge-warning`, `badge-danger` | Types |
+| `badge-dot` | Shows a dot before the text |
+| `badge-sm`, `badge-lg` | Small and large sizes |
+
+```html
+<span class="badge badge-success badge-dot">Paid</span>
+```
+
+### Alert and toast classes
+
+Every alert uses `alert` plus one type. The CSS adds the icons. The export includes a short script that shows and closes toasts.
+
+| Class | Purpose |
+| --- | --- |
+| `alert-info`, `alert-success`, `alert-warning`, `alert-danger` | Types |
+| `alert-body`, `alert-title`, `alert-text` | Wrapper around the text, title and text |
+| `alert-close` | Close button |
+| `alert-sm`, `alert-lg` | Small and large sizes |
+| `toast`, `toast-region` | A floating alert, and the one container that holds them |
+
+```html
+<div class="alert alert-danger" role="alert">
+  <div class="alert-body">
+    <p class="alert-title">Upload failed</p>
+    <p class="alert-text">The file is over 10 MB. Compress it and try again.</p>
+  </div>
+  <button class="alert-close" type="button" aria-label="Close"></button>
+</div>
+```
+
+### Progress bar classes
+
+Leave out `value` when the progress is unknown, and the bar shows a moving block instead.
+
+| Class | Purpose |
+| --- | --- |
+| `progress` | The native `<progress>` element |
+| `progress-success`, `progress-danger` | Finished and failed |
+| `progress-field`, `progress-label`, `progress-value` | Wrapper, label and progress text |
+| `progress-sm`, `progress-lg` | Small and large sizes |
+
+```html
+<div class="progress-field">
+  <label class="progress-label" for="upload">Uploading photos</label>
+  <span class="progress-value">60%</span>
+  <progress class="progress" id="upload" max="100" value="60"></progress>
+</div>
+```
+
 ### Good to know
 
 - The font setting only affects the preview. The exported CSS inherits the font of your project.
@@ -140,6 +213,6 @@ The filled part of the track follows `--slider-pos`, a number from 0 to 1. The e
 
 The whole tool is one file, `index.html`, with no dependencies to install and no build step. Open it in a browser to run it locally. Preview fonts load from Google Fonts, so the preview uses fallback fonts when you are offline.
 
-To add a component, write an object like `BUTTON`, `SWITCH` or `SEGMENTED` in `index.html` and list it in `COMPONENTS`. The comment above them describes each field. Text inputs and selects share their settings and rules through `fieldComponent`.
+To add a component, write an object like `BUTTON`, `SWITCH` or `SEGMENTED` in `index.html` and list it in `COMPONENTS`. The comment above them describes each field. Text inputs and selects share their settings and rules through `fieldComponent`, and badges and alerts share the palettes in `TONES`.
 
 GitHub Pages publishes the site from the root of the `main` branch.
