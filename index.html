@@ -1467,7 +1467,7 @@ function controlHTML(c){
   const v = (c.v ? colorsOf(w.s, w.variant) : w.s)[c.k];
   const note = c.note?`<p class="note">${c.note}</p>`:'';
   if (c.t==='sel') return `<div class="row"><label for="c-${c.k}">${c.l}</label><select id="c-${c.k}" data-k="${c.k}">${c.o.map((o,i)=>`<option value="${c.k==='font'?i:o}" ${String(c.k==='font'?i:o)===String(v)?'selected':''}>${c.ol?c.ol[i]:o}</option>`).join('')}</select><span></span></div>${note}`;
-  if (c.t==='c') return `<div class="row"><label for="c-${c.k}">${c.l}</label><input type="color" id="c-${c.k}" data-k="${c.k}" value="${v}"><output>${v}</output></div>`;
+  if (c.t==='c') return `<div class="row"><label for="c-${c.k}">${c.l}</label><input type="color" id="c-${c.k}" data-k="${c.k}" value="${v}"><output>${v}</output></div>` + note;
   const pill = c.pill && v>=999;
   return `<div class="row"><label for="c-${c.k}">${c.l}</label><input type="range" id="c-${c.k}" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${pill?c.max:v}" ${pill?'disabled':''}><output>${pill?'膠囊':v+c.u}</output></div>`
     + (c.pill?`<div class="row"><span></span><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-pill="${c.k}" ${pill?'checked':''}> 膠囊形（全圓角）</label><span></span></div>`:'') + note;
