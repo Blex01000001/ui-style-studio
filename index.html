@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>UI Style Studio</title>
-<meta name="description" content="調整網頁按鈕、開關、分段按鈕、輸入框、下拉選單、勾選框、單選鈕、滑桿、卡片、標籤、提示訊息與進度條的尺寸、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
+<meta name="description" content="調整網頁按鈕、開關、分段按鈕、輸入框、下拉選單、勾選框、單選鈕、滑桿、卡片、標籤、提示訊息、進度條、對話框、頁籤與表格的尺寸、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -95,7 +95,7 @@ select,textarea{font:inherit;font-size:16px;background:var(--panel);color:var(--
   .pv .line small{width:100%}
 }
 /* The state table shows fixed states, so its controls must not react when clicked. */
-.states :is(.switch,.segmented,.input,.select,.checkbox,.radio,.slider){pointer-events:none}
+.states :is(.switch,.segmented,.input,.select,.checkbox,.radio,.slider,.tab){pointer-events:none}
 .states :is(.input,.select,.slider){width:91px;max-width:none}
 .pair{display:flex;gap:6px}
 /* Fields fill their container, so the preview shares each line between them. */
@@ -104,8 +104,13 @@ select,textarea{font:inherit;font-size:16px;background:var(--panel);color:var(--
 @media(max-width:560px){.pv .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.pv .fields small{grid-column:1/-1}}
 .pv .fields.two{grid-template-columns:52px repeat(2,minmax(0,1fr))}
 .pv .fields.two>:nth-child(2n+4){grid-column:2}
+.pv .fields.one{grid-template-columns:52px minmax(0,1fr);align-items:flex-start}
+.pv .modal.is-open{width:100%;height:auto;margin:0}
+.pv .modal.is-open .modal-footer{margin-top:auto}
 .pv .fields.stretch{align-items:stretch}
 @media(max-width:560px){.pv .fields.two{grid-template-columns:minmax(0,1fr)}.pv .fields.two>*{grid-column:1/-1!important}}
+.pv .states.four{grid-template-columns:58px repeat(4,auto)}
+@media(max-width:560px){.pv .fields.one{grid-template-columns:minmax(0,1fr)}.pv .states.four{grid-template:repeat(5,auto)/58px}}
 .pv .still{pointer-events:none}
 .pv .badge-host{margin-right:14px}
 .pv .checks{gap:8px 28px}
@@ -119,13 +124,13 @@ select,textarea{font:inherit;font-size:16px;background:var(--panel);color:var(--
 pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:280px;overflow:auto;margin:8px 0 0;white-space:pre}
 .bar{display:flex;gap:8px;flex-wrap:wrap}
 /* One joined control: only the outer corners are rounded. */
-.tabs{display:flex}
-.tabs .ui{border-radius:0;position:relative}
-.tabs .ui+.ui{margin-left:-1px}
-.tabs .ui:first-child{border-radius:10px 0 0 10px}
-.tabs .ui:last-child{border-radius:0 10px 10px 0}
-.tabs .ui:hover,.tabs .ui[aria-selected=true],.tabs .ui:focus-visible{z-index:1}
-.tabs .ui[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.export-tabs{display:flex}
+.export-tabs .ui{border-radius:0;position:relative}
+.export-tabs .ui+.ui{margin-left:-1px}
+.export-tabs .ui:first-child{border-radius:10px 0 0 10px}
+.export-tabs .ui:last-child{border-radius:0 10px 10px 0}
+.export-tabs .ui:hover,.export-tabs .ui[aria-selected=true],.export-tabs .ui:focus-visible{z-index:1}
+.export-tabs .ui[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .note{font-size:13px;color:var(--muted);margin:8px 0 0}
 .msg{font-size:13px;color:var(--accent);min-height:1.2em;margin:6px 0 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -176,7 +181,7 @@ pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px 
 
   <section class="panel export" aria-label="匯出">
     <div class="bar">
-      <div class="tabs" role="tablist" aria-label="匯出內容">
+      <div class="export-tabs" role="tablist" aria-label="匯出內容">
         <button class="ui" role="tab" data-t="md" aria-selected="true" type="button">完整說明</button>
         <button class="ui" role="tab" data-t="css" aria-selected="false" type="button">只有 CSS</button>
         <button class="ui" role="tab" data-t="json" aria-selected="false" type="button">JSON 設定</button>
@@ -224,6 +229,7 @@ const STATE_CLASSES = ['','is-hover','is-hover is-active','is-focus','is-disable
      store             localStorage key prefix
      variants          [key, label] pairs that have their own colors, picked in groups whose controls have v:1;
                        leave it out when all colors are shared
+     uses              ids of components shown inside this one's preview, with their current settings
      def, presets, groups   default settings, built-in styles, setting groups with their controls
      vars(s), rules(s, scope)   CSS variables and rules, one rule per line, at-rules included; scope is set for the preview
      md(css), preview(lang, pane)   full instructions for Claude Code; preview HTML in 'zh' or 'en',
@@ -2076,8 +2082,630 @@ ${css}\`\`\`
   }
 };
 
+/* The exported scripts are the functions the preview runs, printed as text, so both always behave the same.
+   Their comments are part of the export, which is why they are in Chinese. */
+const listen = (type, fn) => `document.addEventListener('${type}', ${fn});`;
+
+function modalClick(event) {
+  const open = event.target.closest('[data-modal-open]');
+  if (open) document.getElementById(open.dataset.modalOpen).showModal();
+  const close = event.target.closest('[data-modal-close]');
+  if (close) close.closest('dialog').close();
+}
+
+const MODAL = {
+  name:'對話框', file:'modals.css', store:'modal-studio', uses:['button'],
+  def:{font:0,tsize:18,tweight:700,size:15,pad:20,gap:12,radius:14,bw:0,div:'none',width:480,pos:'center',foot:'end',
+    bg:'#ffffff',fg:'#1f2d29',sub:'#56655f',bc:'#c9d6d2',ov:'#06222e',oa:50,blur:0,
+    shadow:3,sc:'#000000',ring:'#ff2e7e',rw:2,dur:180},
+  presets:{
+    '浮起':{},
+    '分隔線':{div:'line',radius:8,bw:1,shadow:2,fg:'#212529',sub:'#5c636a',bc:'#dee2e6',ov:'#000000'},
+    '大圓角':{tsize:20,pad:24,radius:24,foot:'stretch',fg:'#212b4f',sub:'#5a6485',ov:'#212b4f',oa:40,blur:6},
+    '靠上淺底':{pos:'top',foot:'start',radius:6,shadow:2,bg:'#eef3f1',ov:'#000000',oa:35},
+    '方角工業':{font:2,radius:0,bw:3,div:'line',shadow:0,fg:'#111111',sub:'#4a4a4a',bc:'#111111',ov:'#f2b705',oa:55,dur:0},
+    '主控台':{font:4,tsize:16,tweight:600,size:13,radius:2,bw:1,div:'line',shadow:0,bg:'#0b1a12',fg:'#39ff88',sub:'#9fb8a8',bc:'#39ff88',ov:'#000000',oa:75,ring:'#39ff88'}
+  },
+  groups:[
+    ['文字',[
+      {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
+      {k:'tsize',l:'標題字級',t:'r',min:14,max:32,step:1,u:'px'},
+      {k:'tweight',l:'標題粗細',t:'r',min:300,max:800,step:100,u:''},
+      {k:'size',l:'內文字級',t:'r',min:12,max:20,step:1,u:'px'}]],
+    ['大小與位置',[
+      {k:'width',l:'最大寬度',t:'r',min:320,max:800,step:10,u:'px',note:'按預覽裡的「小」「一般」「大」，可以看到實際大小、位置和背景遮罩。'},
+      {k:'pos',l:'出現位置',t:'sel',o:['center','top'],ol:['畫面中央','靠近上方']},
+      {k:'pad',l:'內距',t:'r',min:8,max:40,step:1,u:'px'},
+      {k:'gap',l:'內容間距',t:'r',min:4,max:32,step:1,u:'px'},
+      {k:'foot',l:'按鈕位置',t:'sel',o:['end','start','stretch'],ol:['靠右','靠左','平均填滿'],note:'預覽裡的按鈕使用你在「按鈕」元件的目前設定。'}]],
+    ['外框與圓角',[
+      {k:'radius',l:'圓角',t:'r',min:0,max:32,step:1,u:'px'},
+      {k:'bw',l:'框線粗細',t:'r',min:0,max:4,step:1,u:'px'},
+      {k:'div',l:'分隔線',t:'sel',o:['none','line'],ol:['不顯示','標題和按鈕旁都有']}]],
+    ['顏色',[
+      {k:'bg',l:'背景',t:'c'},{k:'fg',l:'標題',t:'c'},{k:'sub',l:'內文',t:'c'},{k:'bc',l:'框線與分隔線',t:'c'}]],
+    ['背景遮罩',[
+      {k:'ov',l:'遮罩顏色',t:'c'},
+      {k:'oa',l:'遮罩濃度',t:'r',min:0,max:90,step:5,u:'%'},
+      {k:'blur',l:'背景模糊',t:'r',min:0,max:16,step:1,u:'px',note:'遮罩要打開對話框才看得到，請按預覽裡的「小」「一般」「大」。'}]],
+    ['陰影與互動',[
+      {k:'shadow',l:'陰影',t:'r',min:0,max:3,step:1,u:''},
+      {k:'sc',l:'陰影顏色',t:'c'},
+      {k:'ring',l:'焦點外框色',t:'c'},
+      {k:'rw',l:'焦點外框粗',t:'r',min:1,max:4,step:1,u:'px',note:'焦點外框用在關閉按鈕上。'},
+      {k:'dur',l:'出現時間',t:'r',min:0,max:600,step:20,u:'ms'}]]
+  ],
+  vars(s){
+    const top = s.pos==='top';
+    return {
+      '--modal-title-size':s.tsize+'px','--modal-title-weight':s.tweight,'--modal-text-size':s.size+'px',
+      '--modal-width':s.width+'px','--modal-margin':top ? '12dvh auto auto' : 'auto','--modal-max-h':top ? 'calc(88dvh - 16px)' : 'calc(100dvh - 32px)',
+      '--modal-pad':s.pad+'px','--modal-gap':s.gap+'px','--modal-radius':s.radius+'px','--modal-border-w':s.bw+'px',
+      '--modal-bg':s.bg,'--modal-title':s.fg,'--modal-text':s.sub,'--modal-border':s.bc,
+      '--modal-overlay':rgba(s.ov, s.oa/100),'--modal-blur':s.blur+'px',
+      '--modal-shadow':['none',`0 4px 12px ${rgba(s.sc,.18)}`,`0 12px 32px ${rgba(s.sc,.24)}`,`0 24px 64px ${rgba(s.sc,.32)}`][s.shadow],
+      '--modal-close-icon':svgUrl('M6 6l12 12M18 6L6 18', '#000000', 2),
+      '--modal-ring':s.ring,'--modal-ring-w':s.rw+'px','--modal-dur':s.dur+'ms'
+    };
+  },
+  rules(s, scope){
+    const p = scope ? scope+' ' : '', b = p+'.modal', line = s.div==='line';
+    const open = `${b}[open]` + (scope ? `,${b}.is-open` : '');
+    const size = (f, pad, width) => `--modal-title-size:${Math.round(s.tsize*f)}px;--modal-text-size:${Math.round(s.size*f)}px;--modal-pad:${Math.round(s.pad*pad)}px;--modal-gap:${Math.round(s.gap*pad)}px;--modal-width:${Math.round(s.width*width)}px`;
+    const bar = 'calc(var(--modal-pad) * .7) var(--modal-pad)', border = side => line ? `;border-${side}:max(1px, var(--modal-border-w)) solid var(--modal-border)` : '';
+    // Browsers from before 2024 do not pass variables to ::backdrop, so its values are repeated as fallbacks.
+    return `${b}{box-sizing:border-box;flex-direction:column;width:min(var(--modal-width), calc(100% - 32px));max-width:none;height:fit-content;max-height:var(--modal-max-h);margin:var(--modal-margin);padding:0;overflow:hidden;font-family:${scope?'var(--pv-font)':'inherit'};font-size:var(--modal-text-size);line-height:1.6;text-align:start;color:var(--modal-text);background:var(--modal-bg);border:var(--modal-border-w) solid var(--modal-border);border-radius:var(--modal-radius);box-shadow:var(--modal-shadow)}
+${open}{display:flex}
+${b}[open]{animation:modal-in var(--modal-dur) ease-out}
+${b}::backdrop{background:var(--modal-overlay, ${rgba(s.ov, s.oa/100)});-webkit-backdrop-filter:blur(var(--modal-blur, ${s.blur}px));backdrop-filter:blur(var(--modal-blur, ${s.blur}px));animation:modal-fade var(--modal-dur, ${s.dur}ms) ease-out}
+${b}-header{flex:none;display:flex;align-items:flex-start;gap:12px;padding:${line ? bar : 'var(--modal-pad) var(--modal-pad) 0'}${border('bottom')}}
+${b}-title{flex:1;min-width:0;margin:0;font-size:var(--modal-title-size);font-weight:var(--modal-title-weight);line-height:1.4;color:var(--modal-title);overflow-wrap:anywhere}
+${b}-close{appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;display:grid;place-items:center;width:32px;height:32px;margin:calc((var(--modal-title-size) * 1.4 - 32px) / 2) -6px calc((var(--modal-title-size) * 1.4 - 32px) / 2) 0;padding:0;border:0;border-radius:min(var(--modal-radius), 8px);background:none;color:inherit;font:inherit;cursor:pointer}
+${b}-close::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--modal-close-icon) center / contain no-repeat;mask:var(--modal-close-icon) center / contain no-repeat}
+${b}-close:hover{background:color-mix(in srgb, currentColor 16%, transparent)}
+${b}-close:focus-visible{outline:var(--modal-ring-w) solid var(--modal-ring);outline-offset:1px}
+${b}-body{flex:1 1 auto;min-height:0;overflow:auto;overflow-wrap:anywhere;padding:var(--modal-gap) var(--modal-pad)}
+${b}-body:first-child{padding-top:var(--modal-pad)}
+${b}-body:last-child{padding-bottom:var(--modal-pad)}
+${b}-body > :first-child{margin-top:0}
+${b}-body > :last-child{margin-bottom:0}
+${b}-footer{flex:none;display:flex;flex-wrap:wrap;justify-content:${s.foot==='start'?'flex-start':'flex-end'};gap:8px;padding:${line ? bar : '0 var(--modal-pad) var(--modal-pad)'}${border('top')}}
+${s.foot==='stretch' ? `${b}-footer > *{flex:1 1 0}\n` : ''}${b}-sm{${size(.92,.8,.75)}}
+${b}-lg{${size(1.1,1.25,1.5)}}
+html:has(${b}[open]){overflow:hidden}
+@keyframes modal-in{from{opacity:0;transform:translateY(12px)}}
+@keyframes modal-fade{from{opacity:0}}
+@media (prefers-reduced-motion: reduce){${b}[open]{animation:none}${b}::backdrop{animation:none}}`;
+  },
+  text:{
+    zh:{type:'種類',close:'關閉',cancel:'取消',save:'儲存',del:'刪除',edit:'編輯專案',editText:'變更會套用到所有成員。',remove:'刪除這個專案？',removeText:'12 個檔案會一併刪除，無法復原。',
+      sizes:'實際開啟',sm:'小',md:'一般',lg:'大',long:'內容很長',longTitle:'服務條款',longText:'內容超過畫面高度時，只有中間這一段會捲動，標題和按鈕會留在原位。',opened:'這是實際大小。按 Esc、右上角的叉叉或下方按鈕都能關閉。'},
+    en:{type:'Types',close:'Close',cancel:'Cancel',save:'Save',del:'Delete',edit:'Edit project',editText:'Changes apply to every member.',remove:'Delete this project?',removeText:'Its 12 files are deleted too. You cannot undo this.',
+      sizes:'Try it',sm:'Small',md:'Default',lg:'Large',long:'Long content',longTitle:'Terms of service',longText:'When the content is taller than the screen, only this part scrolls. The title and buttons stay in place.',opened:'This is the actual size. Press Esc, the cross or a button below to close it.'}
+  },
+  preview(lang, pane){
+    const t = this.text[lang];
+    const inner = (id, title, text, action, kind='primary') => `<div class="modal-header"><h2 class="modal-title" id="${id}-title">${title}</h2><button class="modal-close" type="button" aria-label="${t.close}" data-modal-close></button></div>
+      <div class="modal-body">${text}</div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-modal-close>${t.cancel}</button><button class="btn btn-${kind}" type="button" data-modal-close>${action}</button></div>`;
+    const fixed = (k, ...rest) => `<div class="modal is-open" inert>${inner(`${pane}-${k}`, ...rest)}</div>`;
+    const real = [['sm','modal-sm',t.edit,`<p>${t.opened}</p>`],['md','',t.edit,`<p>${t.opened}</p>`],['lg','modal-lg',t.edit,`<p>${t.opened}</p>`],['long','',t.longTitle,`<p>${t.longText}</p>`.repeat(24)]];
+    return `<div class="line fields two stretch"><small>${t.type}</small>${fixed('edit',t.edit,`<p>${t.editText}</p>`,t.save)}${fixed('remove',t.remove,`<p>${t.removeText}</p>`,t.del,'danger')}</div>
+    <div class="line"><small>${t.sizes}</small>${real.map(([k])=>`<button class="btn btn-secondary" type="button" aria-haspopup="dialog" data-modal-open="${pane}-modal-${k}">${t[k]}</button>`).join('')}</div>
+    ${real.map(([k,c,title,text])=>`<dialog class="modal ${c}" id="${pane}-modal-${k}" aria-labelledby="${pane}-modal-${k}-title">${inner(`${pane}-modal-${k}`,title,text,t.save)}</dialog>`).join('')}`;
+  },
+  md(css){
+    return `# 對話框樣式規格
+
+請依照這份規格，讓專案的所有對話框使用同一套樣式。
+
+## 要做的事
+1. 把下方的 CSS 原封不動存成 modals.css，放在專案放樣式檔的位置。如果已經有 modals.css，就整份替換。
+2. 在全站共用的入口載入 modals.css 一次，讓每個頁面都能使用。
+3. 把現有的對話框換成下方的 HTML 寫法，並移除原本的外觀樣式。不要改變對話框的文字、開啟條件、按鈕功能和事件。
+4. 加入下方的程式來開啟和關閉對話框。如果專案已經有開關對話框的程式，改成呼叫 <dialog> 的 showModal() 和 close()。
+
+## 使用時機
+- 需要使用者先做決定或填完少量資料才能繼續，例如確認刪除、編輯名稱。
+- 只是告知結果時用浮動通知。內容很多或步驟很長時用獨立頁面。
+- 不要在對話框裡再打開另一個對話框。
+
+## class
+| class | 用途 |
+| --- | --- |
+| modal | 對話框本體，加在 <dialog> 上 |
+| modal-header | 最上方，放標題和關閉按鈕 |
+| modal-title | 標題 |
+| modal-close | 右上角的關閉按鈕，叉叉已包含在 CSS 裡 |
+| modal-body | 內容，太長時只有這一段會捲動 |
+| modal-footer | 最下方，放動作按鈕 |
+| modal-sm、modal-lg | 小尺寸、大尺寸，加在 modal 旁邊；預設尺寸不用加 |
+
+modal-header、modal-body、modal-footer 要直接放在 <dialog> 裡，中間不要再包其他元素。
+
+## 規則
+- 寬度、顏色、圓角、內距、陰影和背景遮罩只由 modals.css 決定，不要在元件或頁面另外覆寫。
+- 不要直接修改 modals.css。樣式要調整時，我會重新匯出並整份替換。
+- 字型沿用專案現有的字型，不要為對話框另外載入字型。
+- 一定要用 showModal() 開啟，不要用 show() 或直接加上 open 屬性。這樣才有背景遮罩，按 Esc 能關閉，鍵盤焦點也會留在對話框裡。
+- 不要另外寫背景遮罩、z-index 或鎖住頁面捲動的程式，這些都已處理好。
+- 用 aria-labelledby 指向標題的 id，每個對話框的 id 都不能重複。關閉按鈕要有 aria-label。
+- 標題直接說明要做什麼，例如「刪除這個專案？」。按鈕寫出動作，例如「刪除」，不要只寫「確定」。
+- 按鈕順序是取消在前、主要動作在後，主要動作最多一個。會刪除資料或無法復原的動作使用危險按鈕，並在取消按鈕加上 autofocus，避免誤按 Enter。
+- 對話框裡有表單時，把 <form> 放在 modal-body，送出按鈕留在 modal-footer，用 form 屬性指向表單的 id。送出成功後才關閉。
+- 點背景不會關閉對話框，避免填到一半的資料不見。
+
+## HTML 範例
+\`\`\`html
+<!-- 確認危險動作 -->
+<button class="btn btn-danger" type="button" aria-haspopup="dialog" data-modal-open="delete-project">刪除專案</button>
+
+<dialog class="modal modal-sm" id="delete-project" aria-labelledby="delete-project-title">
+  <div class="modal-header">
+    <h2 class="modal-title" id="delete-project-title">刪除這個專案？</h2>
+    <button class="modal-close" type="button" aria-label="關閉" data-modal-close></button>
+  </div>
+  <div class="modal-body">
+    <p>12 個檔案會一併刪除，無法復原。</p>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" type="button" data-modal-close autofocus>取消</button>
+    <button class="btn btn-danger" type="button">刪除</button>
+  </div>
+</dialog>
+
+<!-- 有表單 -->
+<dialog class="modal" id="edit-project" aria-labelledby="edit-project-title">
+  <div class="modal-header">
+    <h2 class="modal-title" id="edit-project-title">編輯專案</h2>
+    <button class="modal-close" type="button" aria-label="關閉" data-modal-close></button>
+  </div>
+  <div class="modal-body">
+    <form id="edit-project-form">
+      <label for="project-name">專案名稱</label>
+      <input type="text" id="project-name" name="name" required autofocus>
+    </form>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" type="button" data-modal-close>取消</button>
+    <button class="btn btn-primary" type="submit" form="edit-project-form">儲存</button>
+  </div>
+</dialog>
+\`\`\`
+範例裡的 btn、btn-primary、btn-secondary 和 btn-danger 來自按鈕樣式規格。如果專案沒有那份規格，請沿用專案現有的按鈕樣式。輸入框也是一樣，有輸入框樣式規格時請使用那份規格的 class。
+
+## 程式
+加上 data-modal-open 的按鈕會開啟指定 id 的對話框，加上 data-modal-close 的按鈕會關閉所在的對話框。如果專案使用 React、Vue 等框架，請改用框架的寫法，行為保持相同。
+\`\`\`js
+${listen('click', modalClick)}
+\`\`\`
+
+## modals.css
+\`\`\`css
+${css}\`\`\`
+
+## 完成後請確認
+- 開啟後背景變暗，後面的頁面不能點也不能捲動。
+- 按 Esc、關閉按鈕和取消按鈕都能關閉，關閉後鍵盤焦點回到原本的按鈕。
+- 內容很長或在手機上時，標題和按鈕都看得到，只有中間的內容會捲動。
+- 專案裡沒有其他樣式覆寫這些對話框。
+`;
+  }
+};
+
+function selectTab(tab) {
+  for (const item of tab.closest('.tabs-list').querySelectorAll('.tab')) {
+    const selected = item === tab;
+    item.setAttribute('aria-selected', selected);
+    item.tabIndex = selected ? 0 : -1;
+    const panel = document.getElementById(item.getAttribute('aria-controls'));
+    if (panel) panel.hidden = !selected;
+  }
+}
+function tabClick(event) {
+  const tab = event.target.closest('.tabs-list .tab');
+  if (tab) selectTab(tab);
+}
+function tabKeydown(event) {
+  const tab = event.target.closest('.tabs-list .tab');
+  if (!tab) return;
+  // 停用的分頁會跳過
+  const tabs = [...tab.closest('.tabs-list').querySelectorAll('.tab:not(:disabled)')];
+  const now = tabs.indexOf(tab);
+  const next = { ArrowLeft: now - 1, ArrowRight: now + 1, Home: 0, End: tabs.length - 1 }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  const target = tabs[(next + tabs.length) % tabs.length];
+  selectTab(target);
+  target.focus();
+}
+
+const TABS = {
+  name:'頁籤', file:'tabs.css', store:'tabs-studio',
+  variants:[['off','未選取'],['on','已選取']], variantLabel:'選取狀態',
+  def:{font:0,size:15,weight:600,padY:9,padX:14,gap:0,lpad:0,cpad:14,shape:'top',radius:0,bw:0,
+    line:1,lc:'#c9d6d2',join:'line',ind:3,ipos:'bottom',ic:'#2f6f5e',tray:'#ffffff',pbg:'#ffffff',pfg:'#1f2d29',
+    ring:'#ff2e7e',rw:2,dur:150,dis:45,
+    off:colors('#ffffff','#56655f','#ffffff','#eef5f3','#1f2d29','#eef5f3'),
+    on:colors('#ffffff','#2f6f5e','#ffffff','#eef5f3','#255a4c','#eef5f3')},
+  presets:{
+    '底線':{},
+    '資料夾':{gap:4,radius:8,bw:1,join:'open',ind:0,lc:'#ced4da',pfg:'#212529',
+      off:colors('#f1f3f5','#5c636a','#ced4da','#e3e7eb','#212529','#ced4da'),
+      on:colors('#ffffff','#212529','#ced4da','#ffffff','#212529','#ced4da')},
+    '膠囊':{size:14,padY:7,gap:4,lpad:6,shape:'all',radius:20,line:0,ind:0,pfg:'#212b4f',
+      off:colors('#ffffff','#5a6485','#ffffff','#e7ecfd','#2f49b0','#e7ecfd'),
+      on:colors('#3b5bdb','#ffffff','#3b5bdb','#2f49b0','#ffffff','#2f49b0')},
+    '上方色條':{join:'open',ipos:'top',ic:'#3b5bdb',lc:'#dee2e6',tray:'#f1f3f5',pfg:'#212529',
+      off:colors('#f1f3f5','#5c636a','#f1f3f5','#e3e7eb','#212529','#e3e7eb'),
+      on:colors('#ffffff','#212529','#ffffff','#ffffff','#212529','#ffffff')},
+    '方角工業':{font:2,size:14,weight:700,gap:4,bw:2,line:2,lc:'#111111',ind:0,pfg:'#111111',
+      off:colors('#ffffff','#111111','#111111','#e9ecef','#111111','#111111'),
+      on:colors('#f2b705','#111111','#111111','#d9a304','#111111','#111111')},
+    '主控台':{font:4,size:13,weight:400,lc:'#4f6b5a',ind:2,ic:'#39ff88',tray:'#0b1a12',pbg:'#0b1a12',pfg:'#d5e8dc',ring:'#39ff88',
+      off:colors('#0b1a12','#9fb8a8','#0b1a12','#1a3325','#d5e8dc','#1a3325'),
+      on:colors('#12291c','#39ff88','#12291c','#1a3325','#39ff88','#1a3325')}
+  },
+  groups:[
+    ['文字',[
+      {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
+      {k:'size',l:'字級',t:'r',min:11,max:22,step:1,u:'px'},
+      {k:'weight',l:'粗細',t:'r',min:300,max:800,step:100,u:''}]],
+    ['間距',[
+      {k:'padY',l:'上下內距',t:'r',min:2,max:24,step:1,u:'px'},
+      {k:'padX',l:'左右內距',t:'r',min:4,max:40,step:1,u:'px'},
+      {k:'gap',l:'頁籤間距',t:'r',min:0,max:24,step:1,u:'px'},
+      {k:'lpad',l:'頁籤列留白',t:'r',min:0,max:16,step:1,u:'px'},
+      {k:'cpad',l:'內容內距',t:'r',min:0,max:32,step:1,u:'px'}]],
+    ['外框與圓角',[
+      {k:'shape',l:'形狀',t:'sel',o:['top','all'],ol:['貼齊下方內容','獨立按鈕'],note:'貼齊下方內容時，只有上方有圓角和框線。'},
+      {k:'radius',l:'圓角',t:'r',min:0,max:24,step:1,u:'px'},
+      {k:'bw',l:'框線粗細',t:'r',min:0,max:3,step:1,u:'px'}]],
+    ['底線與指示線',[
+      {k:'line',l:'底線粗細',t:'r',min:0,max:4,step:1,u:'px'},
+      {k:'lc',l:'底線顏色',t:'c'},
+      {k:'join',l:'已選取的底線',t:'sel',o:['line','open'],ol:['保留','拿掉，和內容相連']},
+      {k:'ind',l:'指示線粗細',t:'r',min:0,max:6,step:1,u:'px'},
+      {k:'ipos',l:'指示線位置',t:'sel',o:['bottom','top'],ol:['下方','上方']},
+      {k:'ic',l:'指示線顏色',t:'c',note:'指示線只出現在已選取的頁籤。'}]],
+    ['顏色',[
+      {k:'bg',l:'背景',t:'c',v:1},{k:'fg',l:'文字',t:'c',v:1},{k:'bc',l:'框線',t:'c',v:1},
+      {k:'hbg',l:'滑過背景',t:'c',v:1},{k:'hfg',l:'滑過文字',t:'c',v:1},{k:'hbc',l:'滑過框線',t:'c',v:1}]],
+    ['頁籤列與內容',[
+      {k:'tray',l:'頁籤列背景',t:'c'},{k:'pbg',l:'內容背景',t:'c'},{k:'pfg',l:'內容文字',t:'c'}]],
+    ['互動',[
+      {k:'ring',l:'焦點外框色',t:'c'},
+      {k:'rw',l:'焦點外框粗',t:'r',min:1,max:4,step:1,u:'px'},
+      {k:'dur',l:'動畫時間',t:'r',min:0,max:400,step:10,u:'ms'},
+      {k:'dis',l:'停用透明度',t:'r',min:20,max:80,step:5,u:'%'}]]
+  ],
+  vars(s){
+    // Lines are inset shadows, so they take no space and tabs keep their size when selected.
+    const all = s.shape==='all', r = s.radius+'px';
+    const line = s.line ? `inset 0 ${-s.line}px 0 ${s.lc}` : '', ind = s.ind ? `inset 0 ${s.ipos==='top'?s.ind:-s.ind}px 0 ${s.ic}` : '';
+    const lines = (...a) => a.filter(Boolean).join(', ') || 'none';
+    return {
+      '--tab-size':s.size+'px','--tab-weight':s.weight,'--tab-pad-y':s.padY+'px','--tab-pad-x':s.padX+'px','--tab-gap':s.gap+'px',
+      '--tabs-list-pad':all ? s.lpad+'px' : `${s.lpad}px ${s.lpad}px 0`,'--tabs-panel-pad':s.cpad+'px',
+      '--tab-radius':all ? r : `${r} ${r} 0 0`,'--tab-border-w':all ? s.bw+'px' : `${s.bw}px ${s.bw}px 0`,
+      '--tabs-line':lines(line),'--tab-off-line':lines(!all && line),'--tab-on-line':lines(ind, !all && s.join==='line' && line),
+      ...Object.fromEntries(this.variants.flatMap(([v])=>{ const c = s[v], p = `--tab-${v}-`;
+        return [[p+'bg',c.bg],[p+'fg',c.fg],[p+'border',c.bc],[p+'bg-hover',c.hbg],[p+'fg-hover',c.hfg],[p+'border-hover',c.hbc]]; })),
+      '--tabs-list-bg':s.tray,'--tabs-panel-bg':s.pbg,'--tabs-panel-fg':s.pfg,
+      '--tab-ring':s.ring,'--tab-ring-w':s.rw+'px','--tab-dur':s.dur+'ms','--tab-disabled':s.dis/100
+    };
+  },
+  rules(s, scope){
+    const p = scope ? scope+' ' : '', b = p+'.tabs', i = p+'.tab', on = stateRule(i, scope);
+    const use = v => ['bg','fg','border','bg-hover','fg-hover','border-hover','line'].map(k=>`--tab-${k}:var(--tab-${v}-${k})`).join(';');
+    const size = (font, pad) => `--tab-size:${Math.round(s.size*font)}px;--tab-pad-y:${Math.round(s.padY*pad)}px;--tab-pad-x:${Math.round(s.padX*pad)}px;--tabs-panel-pad:${Math.round(s.cpad*pad)}px`;
+    return `${b}{min-width:0;font-family:${scope?'var(--pv-font)':'inherit'}}
+${b}-list{box-sizing:border-box;display:flex;gap:var(--tab-gap);padding:var(--tabs-list-pad);overflow-x:auto;scrollbar-width:thin;background:var(--tabs-list-bg);box-shadow:var(--tabs-line)}
+${i}{${use('off')}}
+${i}[aria-selected="true"]{${use('on')}}
+${i}{appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.4em;margin:0;font-family:inherit;font-size:var(--tab-size);font-weight:var(--tab-weight);line-height:1.4;white-space:nowrap;padding:var(--tab-pad-y) var(--tab-pad-x);border:0 solid var(--tab-border);border-width:var(--tab-border-w);border-radius:var(--tab-radius);background:var(--tab-bg);color:var(--tab-fg);box-shadow:var(--tab-line);cursor:pointer;transition:background var(--tab-dur),color var(--tab-dur),border-color var(--tab-dur)}
+${on('hover','is-hover')}{background:var(--tab-bg-hover);color:var(--tab-fg-hover);border-color:var(--tab-border-hover)}
+${on('focus-visible','is-focus')}{outline:var(--tab-ring-w) solid var(--tab-ring);outline-offset:calc(var(--tab-ring-w) * -1)}
+${on('disabled','is-disabled')}{background:var(--tab-bg);color:color-mix(in srgb, var(--tab-fg) calc(var(--tab-disabled) * 100%), var(--tab-bg));border-color:var(--tab-border);cursor:not-allowed}
+${b}-panel{padding:var(--tabs-panel-pad);font-size:var(--tab-size);line-height:1.6;background:var(--tabs-panel-bg);color:var(--tabs-panel-fg)}
+${b}-panel:focus-visible{outline:var(--tab-ring-w) solid var(--tab-ring);outline-offset:calc(var(--tab-ring-w) * -1)}
+${b}-panel > :first-child{margin-top:0}
+${b}-panel > :last-child{margin-bottom:0}
+${b}-sm{${size(.87,.75)}}
+${b}-lg{${size(1.15,1.3)}}`;
+  },
+  text:{
+    zh:{state:'狀態',states:['一般','滑過','焦點','停用'],names:{off:'未選取',on:'已選取'},label:'頁籤',sizes:'尺寸',sm:['小','頁籤'],md:['一般','頁籤'],lg:['大','頁籤'],
+      content:'內容',list:'專案',tabs:[['總覽','本週完成 8 項工作，還有 3 項進行中。'],['成員','共有 5 位成員，其中 2 位是管理員。'],['檔案','最近更新的是「首頁設計」。'],['帳單','']]},
+    en:{state:'States',states:['Default','Hover','Focus','Disabled'],names:{off:'Off',on:'Selected'},label:'Tab',sizes:'Sizes',sm:['Small','Tab'],md:['Default','Tab'],lg:['Large','Tab'],
+      content:'Content',list:'Project',tabs:[['Overview','8 tasks done this week, 3 in progress.'],['Members','5 members, 2 of them admins.'],['Files','Last updated: Home page design.'],['Billing','']]}
+  },
+  preview(lang, pane){
+    const t = this.text[lang];
+    const matrix = `<small>${t.state}</small>${t.states.map(n=>`<small class="state">${n}</small>`).join('')}` + this.variants.map(([v])=>
+      `<small class="name">${t.names[v]}</small>` + ['','is-hover','is-focus','is-disabled'].map(c=>`<button class="tab ${c}" type="button" role="tab" tabindex="-1" aria-selected="${v==='on'}" ${c==='is-disabled'?'disabled':''}>${t.label}</button>`).join('')).join('');
+    // Tabs without text for a panel are disabled.
+    const group = (id, label, tabs, cls='') => `<div class="tabs ${cls}"><div class="tabs-list" role="tablist" aria-label="${label}">${tabs.map(([name,text],i)=>
+      `<button class="tab" type="button" role="tab" ${text===undefined?'':`id="${pane}-${id}-${i}" aria-controls="${pane}-${id}-panel-${i}"`} aria-selected="${!i}" ${i?'tabindex="-1"':''} ${text===''?'disabled':''}>${name}</button>`).join('')}</div>${tabs.map(([,text],i)=>
+      text===undefined?'':`<div class="tabs-panel" role="tabpanel" tabindex="0" id="${pane}-${id}-panel-${i}" aria-labelledby="${pane}-${id}-${i}" ${i?'hidden':''}><p>${text}</p></div>`).join('')}</div>`;
+    return `<div class="states four">${matrix}</div>
+    <div class="line fields"><small>${t.sizes}</small>${['sm','md','lg'].map(k=>group(k,t[k][0],t[k].map(n=>[n]),k==='md'?'':'tabs-'+k)).join('')}</div>
+    <div class="line fields one"><small>${t.content}</small>${group('project',t.list,t.tabs)}</div>`;
+  },
+  md(css){
+    return `# 頁籤樣式規格
+
+請依照這份規格，讓專案的所有頁籤（點選後切換下方內容）使用同一套樣式。
+
+## 要做的事
+1. 把下方的 CSS 原封不動存成 tabs.css，放在專案放樣式檔的位置。如果已經有 tabs.css，就整份替換。
+2. 在全站共用的入口載入 tabs.css 一次，讓每個頁面都能使用。
+3. 把現有的頁籤換成下方的 HTML 寫法，並移除原本的外觀樣式。不要改變頁籤的文字、順序、預設選取的頁籤和內容。
+4. 加入下方的程式來切換內容。如果專案已經有切換功能，保留原本的功能，並確認行為和下方的程式相同。
+
+## 使用時機
+- 同一個主題的內容分成幾個區塊，一次只需要看一個，例如專案的總覽、成員、檔案。
+- 需要同時比較或依序閱讀的內容不要拆成頁籤。
+- 選擇一個值，例如日／週／月，用分段按鈕。前往不同網址用一般的導覽連結，不要用這份規格的 HTML。
+
+## class
+| class | 用途 |
+| --- | --- |
+| tabs | 包住頁籤列和所有內容的外層 |
+| tabs-list | 頁籤列 |
+| tab | 每一個頁籤，放在 tabs-list 裡 |
+| tabs-panel | 每個頁籤對應的內容 |
+| tabs-sm、tabs-lg | 小尺寸、大尺寸，加在 tabs 旁邊；預設尺寸不用加 |
+
+## 規則
+- 尺寸、顏色、圓角和線條只由 tabs.css 決定，不要在元件或頁面另外覆寫。
+- 不要直接修改 tabs.css。樣式要調整時，我會重新匯出並整份替換。
+- 字型沿用專案現有的字型，不要為頁籤另外載入字型。
+- 一定要有一個頁籤是選取狀態。選取狀態只用 aria-selected，不要另外加 class。
+- 每個頁籤用 aria-controls 指向內容的 id，內容用 aria-labelledby 指回頁籤的 id。同一頁的 id 不能重複。
+- 目前頁籤不用寫 tabindex，其他頁籤是 tabindex="-1"。沒有選取的內容加上 hidden。
+- 內容裡沒有連結、按鈕或欄位時，在 tabs-panel 加上 tabindex="0"，讓鍵盤能移到內容。
+- 停用時使用 disabled 屬性，不要用 class 模擬。
+- 滑過、焦點和停用的樣式都已包含在 CSS 裡，不要另外寫。
+- 頁籤文字保持簡短，不會換行。頁籤太多放不下時，頁籤列會左右捲動。
+- 頁籤列要加 aria-label 說明用途。
+
+## HTML 範例
+\`\`\`html
+<div class="tabs">
+  <div class="tabs-list" role="tablist" aria-label="專案">
+    <button class="tab" type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">總覽</button>
+    <button class="tab" type="button" role="tab" id="tab-members" aria-controls="panel-members" aria-selected="false" tabindex="-1">成員</button>
+    <button class="tab" type="button" role="tab" id="tab-billing" aria-controls="panel-billing" aria-selected="false" tabindex="-1" disabled>帳單</button>
+  </div>
+  <div class="tabs-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">
+    <p>本週完成 8 項工作。</p>
+  </div>
+  <div class="tabs-panel" role="tabpanel" id="panel-members" aria-labelledby="tab-members" tabindex="0" hidden>
+    <p>共有 5 位成員。</p>
+  </div>
+  <div class="tabs-panel" role="tabpanel" id="panel-billing" aria-labelledby="tab-billing" tabindex="0" hidden>
+    <p>目前沒有帳單。</p>
+  </div>
+</div>
+\`\`\`
+
+## 程式
+如果專案使用 React、Vue 等框架，請改用框架的寫法，行為保持相同。
+\`\`\`js
+${selectTab}
+
+${listen('click', tabClick)}
+
+${listen('keydown', tabKeydown)}
+\`\`\`
+
+## tabs.css
+\`\`\`css
+${css}\`\`\`
+
+## 完成後請確認
+- 未選取和已選取的一般、滑過、焦點和停用狀態都正常顯示。
+- 點選頁籤會切換內容，左右方向鍵、Home 和 End 也能切換。
+- 在手機上頁籤列可以左右捲動，頁面本身不會變寬。
+- 專案裡沒有其他樣式覆寫這些頁籤。
+`;
+  }
+};
+
+const TABLE = {
+  name:'表格', file:'tables.css', store:'table-studio', uses:['check','badge'],
+  def:{font:0,size:14,hsize:13,hweight:600,upper:'none',padY:7,padX:12,radius:10,bw:1,lines:'row',lw:1,hlw:1,zebra:'off',
+    hb:'#eef3f1',hf:'#3d4f48',bg:'#ffffff',fg:'#1f2d29',bc:'#c9d6d2',zb:'#f7faf9',ob:'#eaf3f0',sb:'#d9ebe5',mark:3,mc:'#2f6f5e',
+    ring:'#ff2e7e',rw:2,dur:100},
+  presets:{
+    '細線':{},
+    '隔行底色':{lines:'none',zebra:'on',radius:8,hb:'#e7ecfd',hf:'#2b3f8f',fg:'#212b4f',bc:'#cdd6f3',zb:'#f4f6fd',ob:'#e7ecfd',sb:'#d5defa',mc:'#3b5bdb'},
+    '極簡':{radius:0,bw:0,hlw:2,hb:'#ffffff',hf:'#5c636a',fg:'#212529',bc:'#dee2e6',ob:'#f8f9fa',sb:'#eef1f4',mark:0},
+    '完整格線':{lines:'all',radius:0,padY:6,padX:10,hb:'#f1f3f5',hf:'#212529',fg:'#212529',bc:'#adb5bd',ob:'#f1f7ff',sb:'#dcebff',mark:0,mc:'#2563c4'},
+    '方角工業':{font:2,hsize:12,hweight:700,upper:'uppercase',radius:0,bw:2,hlw:2,hb:'#111111',hf:'#f2b705',fg:'#111111',bc:'#111111',ob:'#fff6d6',sb:'#ffe48a',mark:6,mc:'#111111'},
+    '主控台':{font:4,size:13,hsize:12,hweight:400,radius:2,hb:'#12291c',hf:'#39ff88',bg:'#0b1a12',fg:'#d5e8dc',bc:'#4f6b5a',zb:'#0f2118',ob:'#1a3325',sb:'#1f4430',mark:2,mc:'#39ff88',ring:'#39ff88'}
+  },
+  groups:[
+    ['文字',[
+      {k:'font',l:'預覽字型',note:'只影響預覽，不會匯出；專案會沿用自己的字型。',t:'sel',o:FONTS.map(f=>f[0])},
+      {k:'size',l:'內文字級',t:'r',min:11,max:20,step:1,u:'px'},
+      {k:'hsize',l:'標題字級',t:'r',min:10,max:20,step:1,u:'px'},
+      {k:'hweight',l:'標題粗細',t:'r',min:300,max:800,step:100,u:''},
+      {k:'upper',l:'標題英文大寫',t:'sel',o:['none','uppercase'],ol:['不轉換','全大寫']}]],
+    ['間距',[
+      {k:'padY',l:'上下內距',t:'r',min:2,max:24,step:1,u:'px'},
+      {k:'padX',l:'左右內距',t:'r',min:4,max:32,step:1,u:'px'}]],
+    ['外框與格線',[
+      {k:'radius',l:'圓角',t:'r',min:0,max:24,step:1,u:'px'},
+      {k:'bw',l:'外框粗細',t:'r',min:0,max:4,step:1,u:'px'},
+      {k:'lines',l:'格線',t:'sel',o:['row','all','none'],ol:['只有橫線','橫線和直線','不顯示']},
+      {k:'lw',l:'格線粗細',t:'r',min:1,max:4,step:1,u:'px'},
+      {k:'hlw',l:'標題底線粗細',t:'r',min:0,max:4,step:1,u:'px'},
+      {k:'zebra',l:'隔行底色',t:'sel',o:['off','on'],ol:['不顯示','顯示']}]],
+    ['顏色',[
+      {k:'hb',l:'標題背景',t:'c'},{k:'hf',l:'標題文字',t:'c'},{k:'bg',l:'背景',t:'c'},{k:'fg',l:'文字',t:'c'},{k:'bc',l:'外框與格線',t:'c'},
+      {k:'zb',l:'隔行底色',t:'c'},{k:'ob',l:'滑過底色',t:'c'},{k:'sb',l:'選取底色',t:'c'}]],
+    ['選取與互動',[
+      {k:'mark',l:'選取標記線',t:'r',min:0,max:8,step:1,u:'px'},
+      {k:'mc',l:'標記線顏色',t:'c',note:'標記線顯示在選取列的最左邊。預覽裡的勾選框和標籤使用那兩個元件的目前設定。'},
+      {k:'ring',l:'焦點外框色',t:'c'},
+      {k:'rw',l:'焦點外框粗',t:'r',min:1,max:4,step:1,u:'px'},
+      {k:'dur',l:'動畫時間',t:'r',min:0,max:400,step:10,u:'ms'}]]
+  ],
+  vars(s){
+    const icon = path => svgUrl(path, '#000000', 2.5);
+    return {
+      '--table-size':s.size+'px','--table-head-size':s.hsize+'px','--table-head-weight':s.hweight,'--table-head-case':s.upper,
+      '--table-pad-y':s.padY+'px','--table-pad-x':s.padX+'px','--table-radius':s.radius+'px',
+      '--table-border-w':s.bw+'px','--table-line-w':s.lw+'px','--table-head-line-w':s.hlw+'px',
+      '--table-head-bg':s.hb,'--table-head-fg':s.hf,'--table-bg':s.bg,'--table-fg':s.fg,'--table-border':s.bc,
+      '--table-bg-even':s.zebra==='on' ? s.zb : s.bg,'--table-bg-hover':s.ob,'--table-bg-selected':s.sb,
+      '--table-mark-w':s.mark+'px','--table-mark':s.mc,
+      '--table-sort-none':icon('M7 9.5l5-5 5 5M7 14.5l5 5 5-5'),'--table-sort-up':icon('M6 15l6-6 6 6'),'--table-sort-down':icon('M6 9l6 6 6-6'),
+      '--table-ring':s.ring,'--table-ring-w':s.rw+'px','--table-dur':s.dur+'ms'
+    };
+  },
+  rules(s, scope){
+    const p = scope ? scope+' ' : '', b = p+'.table', row = b+' tbody tr', line = 'var(--table-line-w) solid var(--table-border)';
+    const size = (f, pad) => `--table-size:${Math.round(s.size*f)}px;--table-head-size:${Math.max(10, Math.round(s.hsize*f))}px;--table-pad-y:${Math.round(s.padY*pad)}px;--table-pad-x:${Math.round(s.padX*pad)}px`;
+    const grid = s.lines==='none' ? '' : `${row}:not(:last-child) > *{border-bottom:${line}}\n` + (s.lines==='all' ? `${b} tr > * + *{border-inline-start:${line}}\n` : '');
+    return `${b}-wrap{box-sizing:border-box;max-width:100%;overflow:auto;border:var(--table-border-w) solid var(--table-border);border-radius:var(--table-radius);background:var(--table-bg)}
+${b}-wrap:focus-visible{outline:var(--table-ring-w) solid var(--table-ring);outline-offset:2px}
+${b}{width:100%;margin:0;border-collapse:separate;border-spacing:0;font-family:${scope?'var(--pv-font)':'inherit'};font-size:var(--table-size);line-height:1.5;color:var(--table-fg);background:var(--table-bg)}
+${b} th,${b} td{padding:var(--table-pad-y) var(--table-pad-x);border:0;text-align:start;vertical-align:middle}
+${b} thead th{position:sticky;top:0;z-index:1;font-size:var(--table-head-size);font-weight:var(--table-head-weight);text-transform:var(--table-head-case);white-space:nowrap;color:var(--table-head-fg);background:var(--table-head-bg);border-bottom:var(--table-head-line-w) solid var(--table-border)}
+${b} tbody th{font-weight:600}
+${b} tfoot > tr > *{font-weight:600;border-top:max(1px, var(--table-head-line-w)) solid var(--table-border)}
+${grid}${row}{background:var(--table-bg);transition:background var(--table-dur)}
+${row}:nth-child(even){background:var(--table-bg-even)}
+${stateRule(row, scope)('hover','is-hover')}{background:var(--table-bg-hover)}
+${row}:has(.table-check:checked){background:var(--table-bg-selected)}
+${row}:has(.table-check:checked) > :first-child{box-shadow:inset var(--table-mark-w) 0 0 var(--table-mark)}
+${b} .table-num{text-align:end;font-variant-numeric:tabular-nums}
+${b} .table-empty{padding-block:calc(var(--table-pad-y) * 4);text-align:center}
+${b} td:has(> .table-check){width:1%}
+${b}-check{margin:0;vertical-align:middle}
+${b}-sort{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;gap:4px;margin:0;padding:0;border:0;border-radius:2px;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+${b}-sort::after{content:"";flex:none;width:1.1em;height:1.1em;background:currentColor;opacity:.55;-webkit-mask:var(--table-sort-none) center / contain no-repeat;mask:var(--table-sort-none) center / contain no-repeat}
+${b}-sort:hover{text-decoration:underline;text-underline-offset:3px}
+${b}-sort:focus-visible{outline:var(--table-ring-w) solid var(--table-ring);outline-offset:3px}
+${b} [aria-sort="ascending"] .table-sort::after{opacity:1;-webkit-mask-image:var(--table-sort-up);mask-image:var(--table-sort-up)}
+${b} [aria-sort="descending"] .table-sort::after{opacity:1;-webkit-mask-image:var(--table-sort-down);mask-image:var(--table-sort-down)}
+${b}-sm{${size(.9,.6)}}
+${b}-lg{${size(1.12,1.5)}}`;
+  },
+  text:{
+    zh:{state:'狀態',caption:'訂單',pick:'選取',cols:['列的狀態','付款','日期','金額'],rows:['一般','滑過','已選取','一般'],paid:['已付款','處理中','已付款','失敗'],
+      sizes:'尺寸',names:{sm:'小',md:'一般',lg:'大'},item:'品項',qty:'數量'},
+    en:{state:'States',caption:'Orders',pick:'Select',cols:['Row state','Payment','Date','Amount'],rows:['Default','Hover','Selected','Default'],paid:['Paid','Pending','Paid','Failed'],
+      sizes:'Sizes',names:{sm:'Small',md:'Default',lg:'Large'},item:'Item',qty:'Qty'}
+  },
+  preview(lang, pane){
+    const t = this.text[lang], tone = ['success','info','success','danger'], dates = ['12/28','12/27','12/25','12/24'], amounts = ['4,200','1,980','960','350'];
+    const rows = t.rows.map((name,i)=>`<tr class="${i===1?'is-hover':''}"><td><input class="checkbox table-check" type="checkbox" aria-label="${t.pick} ${i+1}" ${i===2?'checked':''}></td><th scope="row">${name}</th><td><span class="badge badge-${tone[i]}">${t.paid[i]}</span></td><td>${dates[i]}</td><td class="table-num">${amounts[i]}</td></tr>`).join('');
+    const small = (k, cls) => `<div class="table-wrap"><table class="table ${cls}"><thead><tr><th scope="col">${t.item}</th><th class="table-num" scope="col">${t.qty}</th></tr></thead><tbody><tr><td>${t.names[k]}</td><td class="table-num">12</td></tr></tbody></table></div>`;
+    return `<div class="line fields one"><small>${t.state}</small><div class="table-wrap"><table class="table" aria-label="${t.caption}"><thead><tr><th scope="col" aria-label="${t.pick}"></th>${t.cols.map((c,i)=>
+      i===3 ? `<th class="table-num" scope="col" aria-sort="descending"><button class="table-sort" type="button">${c}</button></th>` : `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="line fields"><small>${t.sizes}</small>${small('sm','table-sm')}${small('md','')}${small('lg','table-lg')}</div>`;
+  },
+  md(css){
+    return `# 表格樣式規格
+
+請依照這份規格，讓專案的所有資料表格使用同一套樣式。
+
+## 要做的事
+1. 把下方的 CSS 原封不動存成 tables.css，放在專案放樣式檔的位置。如果已經有 tables.css，就整份替換。
+2. 在全站共用的入口載入 tables.css 一次，讓每個頁面都能使用。
+3. 把現有的表格換成下方的 HTML 寫法，並移除原本的外觀樣式。不要改變表格的資料、欄位順序、排序、篩選、分頁和選取功能。
+
+## 使用時機
+- 要讓使用者逐欄比較很多筆資料，例如訂單、成員、庫存。
+- 每筆資料以圖片為主，或只有標題和說明時，用卡片或清單。
+- 不要用表格排版頁面。
+
+## class
+| class | 用途 |
+| --- | --- |
+| table-wrap | 表格的外層，負責外框、圓角和捲動，每個表格都要有 |
+| table | 加在 <table> 上 |
+| table-num | 數字欄位，靠右對齊，同一欄的 <th> 和 <td> 都要加 |
+| table-sort | 可以排序的欄位，加在標題裡的 <button> 上，箭頭已包含在 CSS 裡 |
+| table-check | 選取整列的勾選框，勾選後整列會變色 |
+| table-empty | 沒有資料時的訊息，加在橫跨所有欄位的 <td> 上 |
+| table-sm、table-lg | 小尺寸、大尺寸，加在 table 旁邊；預設尺寸不用加 |
+
+## 規則
+- 尺寸、顏色、圓角和格線只由 tables.css 決定，不要在元件或頁面另外覆寫。
+- 不要直接修改 tables.css。樣式要調整時，我會重新匯出並整份替換。
+- 字型沿用專案現有的字型，不要為表格另外載入字型。
+- 欄位標題放在 <thead>，使用 <th scope="col">。每列的名稱使用 <th scope="row">。合計放在 <tfoot>。
+- 用 <caption> 或 aria-label 說明表格的內容。
+- 金額、數量等需要比較的數字加上 table-num，同一欄的單位和小數位數要一致。
+- 排序的欄位在 <th> 加上 aria-sort，值是 ascending、descending 或 none，並由專案原本的排序程式更新。同時只有一欄是 ascending 或 descending。
+- 選取狀態只由 table-check 的勾選決定，不要另外為列加 class。每個勾選框都要有 aria-label，說明是哪一筆資料。
+- 滑過、選取和隔行底色都已包含在 CSS 裡，不要另外寫。
+- 欄位太多放不下時，table-wrap 會左右捲動，不要縮小文字或隱藏欄位。這時在 table-wrap 加上 role="region"、aria-label 和 tabindex="0"，讓鍵盤也能捲動。
+- 資料很多、想讓標題列固定時，由頁面的版面決定 table-wrap 的 max-height，標題列會自動停在上方。
+- 沒有資料時保留標題列，並用 table-empty 說明原因或下一步。
+
+## HTML 範例
+\`\`\`html
+<div class="table-wrap" role="region" aria-label="訂單" tabindex="0">
+  <table class="table" aria-label="訂單">
+    <thead>
+      <tr>
+        <th scope="col" aria-label="選取"></th>
+        <th scope="col">訂單</th>
+        <th scope="col">狀態</th>
+        <th class="table-num" scope="col" aria-sort="descending"><button class="table-sort" type="button">金額</button></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><input class="table-check" type="checkbox" aria-label="選取訂單 1042"></td>
+        <th scope="row">1042</th>
+        <td>已付款</td>
+        <td class="table-num">4,200</td>
+      </tr>
+      <tr>
+        <td><input class="table-check" type="checkbox" aria-label="選取訂單 1041" checked></td>
+        <th scope="row">1041</th>
+        <td>處理中</td>
+        <td class="table-num">1,980</td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr><td></td><th scope="row">合計</th><td></td><td class="table-num">6,180</td></tr>
+    </tfoot>
+  </table>
+</div>
+
+<!-- 沒有資料 -->
+<div class="table-wrap">
+  <table class="table" aria-label="訂單">
+    <thead><tr><th scope="col">訂單</th><th class="table-num" scope="col">金額</th></tr></thead>
+    <tbody><tr><td class="table-empty" colspan="2">還沒有訂單，新訂單會顯示在這裡。</td></tr></tbody>
+  </table>
+</div>
+\`\`\`
+如果專案有勾選框樣式規格，在 table-check 旁邊加上 checkbox。如果有標籤樣式規格，表格裡的狀態請使用那份規格的 class。
+
+## tables.css
+\`\`\`css
+${css}\`\`\`
+
+## 完成後請確認
+- 標題和內容對齊，數字欄位靠右。
+- 滑過和勾選時整列會變色，排序箭頭的方向和資料一致。
+- 在手機上表格可以左右捲動，頁面本身不會變寬。
+- 專案裡沒有其他樣式覆寫這些表格。
+`;
+  }
+};
+
 const COMPONENTS = {button:BUTTON, switch:SWITCH, segmented:SEGMENTED, input:INPUT, select:SELECT, check:CHECK, slider:SLIDER,
-  card:CARD, badge:BADGE, alert:ALERT, progress:PROGRESS};
+  card:CARD, badge:BADGE, alert:ALERT, progress:PROGRESS,
+  modal:MODAL, tabs:TABS, table:TABLE};
 
 // Build a complete settings object, falling back to the default for anything missing or malformed.
 function clean(comp, j){
@@ -2159,8 +2787,9 @@ function syncPreset(){
   $('presets').value = same(w.picked) ? w.picked : Object.keys(all).find(same) ?? '';
 }
 function apply(){
-  const v = Object.entries(comp.vars(w.s)).map(([k,x])=>`${k}:${x}`).join(';');
-  $('live').textContent = `.pv{--pv-font:${FONTS[w.s.font][1]};${v}}\n` + comp.rules(w.s, '.pv');
+  const shown = [...(comp.uses ?? []), current].map(id=>[COMPONENTS[id], work[id].s]);
+  const v = shown.flatMap(([c,s])=>Object.entries(c.vars(s))).map(([k,x])=>`${k}:${x}`).join(';');
+  $('live').textContent = `.pv{--pv-font:${FONTS[w.s.font][1]};${v}}\n` + shown.map(([c,s])=>c.rules(s, '.pv')).join('\n');
   out();
   store.set(comp.store+'-state', w.s);
   syncPreset();
@@ -2190,6 +2819,16 @@ document.querySelector('.stage').addEventListener('input', e=>{
   if (!e.target.matches('.slider')) return;
   e.target.style.setProperty('--slider-pos', e.target.value/100);
   const o = e.target.closest('.slider-field')?.querySelector('output'); if (o) o.textContent = e.target.value;
+});
+document.addEventListener('click', modalClick);
+document.addEventListener('click', tabClick);
+document.addEventListener('keydown', tabKeydown);
+document.querySelector('.stage').addEventListener('click', e=>{
+  const th = e.target.closest('.table-sort')?.closest('th'); if (!th) return;
+  const up = th.ariaSort==='descending', body = th.closest('table').tBodies[0];
+  const amount = tr => Number(tr.lastElementChild.textContent.replace(',',''));
+  th.ariaSort = up ? 'ascending' : 'descending';
+  body.append(...[...body.rows].sort((a,b)=>up ? amount(a)-amount(b) : amount(b)-amount(a)));
 });
 $('groups').addEventListener('click', e=>{
   const g = e.target.closest('[data-g]')?.dataset.g; if (!g) return;
@@ -2222,7 +2861,7 @@ $('saveP').addEventListener('click', ()=>{
   $('pmsg').textContent = `已儲存為「我的風格 ${i}」（只存在這個瀏覽器）`;
 });
 $('reset').addEventListener('click', ()=>{ w.s = clean(comp, {}); renderControls(); apply(); $('pmsg').textContent = '已重設'; });
-document.querySelector('.tabs').addEventListener('click', e=>{
+document.querySelector('.export-tabs').addEventListener('click', e=>{
   const b = e.target.closest('[data-t]'); if (!b) return;
   tab = b.dataset.t;
   document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected', x===b));
