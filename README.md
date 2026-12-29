@@ -1,18 +1,18 @@
 # UI Style Studio
 
-A browser tool for designing consistent buttons, form controls, cards and messages and handing them to [Claude Code](https://claude.com/claude-code). Adjust the settings, check the live preview, then copy one export that contains the rules, the CSS and HTML examples.
+A browser tool for designing consistent buttons, form controls, cards, messages, dialogs, tabs and tables and handing them to [Claude Code](https://claude.com/claude-code). Adjust the settings, check the live preview, then copy one export that contains the rules, the CSS and HTML examples.
 
 **Live page:** https://blex01000001.github.io/ui-style-studio/
 
-![UI Style Studio with the text input preview on top, the component list and settings in the middle and the export at the bottom](docs/screenshot.png)
+![UI Style Studio with the table preview on top, the component list and settings in the middle and the export at the bottom](docs/screenshot.png)
 
 The controls and the exported instructions are in Traditional Chinese. The preview text can be switched between Chinese and English.
 
 ## Features
 
-- **Eleven components:** buttons (按鈕), toggle switches (開關), segmented buttons (分段按鈕), text inputs (輸入框), selects (下拉選單), checkboxes and radio buttons (勾選框與單選鈕), sliders (滑桿), cards (卡片), badges (標籤), alerts and toasts (提示訊息) and progress bars (進度條), each with its own settings, presets and export.
+- **Fourteen components:** buttons (按鈕), toggle switches (開關), segmented buttons (分段按鈕), text inputs (輸入框), selects (下拉選單), checkboxes and radio buttons (勾選框與單選鈕), sliders (滑桿), cards (卡片), badges (標籤), alerts and toasts (提示訊息), progress bars (進度條), dialogs (對話框), tabs (頁籤) and tables (表格), each with its own settings, presets and export.
 - **Three button types:** primary, secondary and danger, each with its own colors.
-- **Separate colors** for on and off switches, for selected and unselected options, for normal and invalid fields, and for each type of badge, alert and progress bar.
+- **Separate colors** for on and off switches, for selected and unselected options and tabs, for normal and invalid fields, and for each type of badge, alert and progress bar.
 - **Live preview:** the states of each component, such as hover, focus, error and disabled, plus three sizes, on light and dark backgrounds.
 - **Adjustable styles:** text, size, spacing, border, corner radius, colors, shadow and interaction effects.
 - **Presets:** six built-in styles per component, and you can save your own.
@@ -204,6 +204,78 @@ Leave out `value` when the progress is unknown, and the bar shows a moving block
 </div>
 ```
 
+### Dialog classes
+
+A dialog is a native `<dialog>` opened with `showModal()`. The export includes a short script that opens it from `data-modal-open` buttons and closes it from `data-modal-close` buttons.
+
+| Class | Purpose |
+| --- | --- |
+| `modal` | The `<dialog>` itself |
+| `modal-header`, `modal-body`, `modal-footer` | Title row, scrolling content and button row |
+| `modal-title`, `modal-close` | Title and close button |
+| `modal-sm`, `modal-lg` | Small and large sizes |
+
+```html
+<button class="btn btn-danger" type="button" data-modal-open="delete-project">Delete project</button>
+
+<dialog class="modal" id="delete-project" aria-labelledby="delete-project-title">
+  <div class="modal-header">
+    <h2 class="modal-title" id="delete-project-title">Delete this project?</h2>
+    <button class="modal-close" type="button" aria-label="Close" data-modal-close></button>
+  </div>
+  <div class="modal-body"><p>Its 12 files are deleted too. You cannot undo this.</p></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" type="button" data-modal-close autofocus>Cancel</button>
+    <button class="btn btn-danger" type="button">Delete</button>
+  </div>
+</dialog>
+```
+
+### Tab classes
+
+The export includes the script that switches the content by mouse and keyboard.
+
+| Class | Purpose |
+| --- | --- |
+| `tabs` | Wrapper around the tabs and their content |
+| `tabs-list`, `tab` | Row of tabs, and one tab |
+| `tabs-panel` | Content of one tab |
+| `tabs-sm`, `tabs-lg` | Small and large sizes, added to the wrapper |
+
+```html
+<div class="tabs">
+  <div class="tabs-list" role="tablist" aria-label="Project">
+    <button class="tab" type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+    <button class="tab" type="button" role="tab" id="tab-members" aria-controls="panel-members" aria-selected="false" tabindex="-1">Members</button>
+  </div>
+  <div class="tabs-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">8 tasks done this week</div>
+  <div class="tabs-panel" role="tabpanel" id="panel-members" aria-labelledby="tab-members" tabindex="0" hidden>5 members</div>
+</div>
+```
+
+### Table classes
+
+A row is highlighted while its `table-check` checkbox is checked. `aria-sort` on the header sets the direction of the sort arrow; sorting itself stays in your project.
+
+| Class | Purpose |
+| --- | --- |
+| `table-wrap` | Wrapper with the border, which scrolls sideways when the table is too wide |
+| `table` | The `<table>` itself |
+| `table-num` | Right-aligned number column |
+| `table-sort` | Sort button inside a header |
+| `table-check` | Checkbox that selects the row |
+| `table-empty` | Message shown when there is no data |
+| `table-sm`, `table-lg` | Small and large sizes |
+
+```html
+<div class="table-wrap">
+  <table class="table" aria-label="Orders">
+    <thead><tr><th scope="col">Order</th><th class="table-num" scope="col">Amount</th></tr></thead>
+    <tbody><tr><th scope="row">1042</th><td class="table-num">4,200</td></tr></tbody>
+  </table>
+</div>
+```
+
 ### Good to know
 
 - The font setting only affects the preview. The exported CSS inherits the font of your project.
@@ -213,6 +285,6 @@ Leave out `value` when the progress is unknown, and the bar shows a moving block
 
 The whole tool is one file, `index.html`, with no dependencies to install and no build step. Open it in a browser to run it locally. Preview fonts load from Google Fonts, so the preview uses fallback fonts when you are offline.
 
-To add a component, write an object like `BUTTON`, `SWITCH` or `SEGMENTED` in `index.html` and list it in `COMPONENTS`. The comment above them describes each field. Text inputs and selects share their settings and rules through `fieldComponent`, and badges and alerts share the palettes in `TONES`.
+To add a component, write an object like `BUTTON`, `SWITCH` or `SEGMENTED` in `index.html` and list it in `COMPONENTS`. The comment above them describes each field. Text inputs and selects share their settings and rules through `fieldComponent`, and badges and alerts share the palettes in `TONES`. A component can list others in `uses` to show them in its preview, as dialogs do with buttons.
 
 GitHub Pages publishes the site from the root of the `main` branch.
