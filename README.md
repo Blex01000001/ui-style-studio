@@ -1,19 +1,19 @@
 # UI Style Studio
 
-A browser tool for designing consistent buttons, toggle switches and segmented buttons and handing them to [Claude Code](https://claude.com/claude-code). Adjust the settings, check the live preview, then copy one export that contains the rules, the CSS and HTML examples.
+A browser tool for designing consistent buttons and form controls and handing them to [Claude Code](https://claude.com/claude-code). Adjust the settings, check the live preview, then copy one export that contains the rules, the CSS and HTML examples.
 
 **Live page:** https://blex01000001.github.io/ui-style-studio/
 
-![Button Style Studio with the segmented button preview on top, the component list and settings in the middle and the export at the bottom](docs/screenshot.png)
+![Button Style Studio with the text input preview on top, the component list and settings in the middle and the export at the bottom](docs/screenshot.png)
 
 The controls and the exported instructions are in Traditional Chinese. The preview text can be switched between Chinese and English.
 
 ## Features
 
-- **Three components:** buttons (按鈕), on/off toggle switches (開關) and segmented buttons (分段按鈕) for picking one of a few joined options, each with its own settings, presets and export.
+- **Seven components:** buttons (按鈕), toggle switches (開關), segmented buttons (分段按鈕), text inputs (輸入框), selects (下拉選單), checkboxes and radio buttons (勾選框與單選鈕) and sliders (滑桿), each with its own settings, presets and export.
 - **Three button types:** primary, secondary and danger, each with its own colors.
-- **Separate colors** for on and off switches, and for selected and unselected options.
-- **Live preview:** default, hover, pressed, focus and disabled states, plus three sizes, on light and dark backgrounds.
+- **Separate colors** for on and off switches, for selected and unselected options, and for normal and invalid fields.
+- **Live preview:** the states of each component, such as hover, focus, error and disabled, plus three sizes, on light and dark backgrounds.
 - **Adjustable styles:** text, size, spacing, border, corner radius, colors, shadow and interaction effects.
 - **Presets:** six built-in styles per component, and you can save your own.
 - **Three exports:** full instructions for Claude Code, CSS only, or JSON settings that can be imported again later.
@@ -25,7 +25,7 @@ The controls and the exported instructions are in Traditional Chinese. The previ
 3. Keep the 完整說明 tab selected and click 複製 to copy.
 4. Paste the result into Claude Code in the project you want to style.
 
-Each component is exported on its own. The export asks Claude Code to save the CSS as `buttons.css`, `switches.css` or `segmented.css`, load it once for the whole site, and move the existing elements to the new classes. To change the style later, export again and replace the whole file.
+Each component is exported on its own. The export asks Claude Code to save the CSS as its own file, such as `buttons.css` or `inputs.css`, load it once for the whole site, and move the existing elements to the new classes. To change the style later, export again and replace the whole file.
 
 ### Button classes
 
@@ -78,6 +78,59 @@ Use radio buttons to pick a value. To switch the content shown below, use `role=
 </div>
 ```
 
+### Text input and select classes
+
+Both work the same way. Replace `input` with `select` in every class name for a select.
+
+| Class | Purpose |
+| --- | --- |
+| `input` | The `<input>` or `<textarea>` itself |
+| `input-field` | Wrapper around the label, the field and its message |
+| `input-label`, `input-hint`, `input-error` | Label, help text and error message |
+| `input-sm`, `input-lg` | Small and large sizes |
+
+`aria-invalid="true"` on the field turns on the error colors.
+
+```html
+<div class="input-field">
+  <label class="input-label" for="phone">Phone</label>
+  <input class="input" type="tel" id="phone" aria-invalid="true" aria-describedby="phone-error">
+  <p class="input-error" id="phone-error">Enter 10 digits</p>
+</div>
+```
+
+### Checkbox and radio button classes
+
+| Class | Purpose |
+| --- | --- |
+| `checkbox`, `radio` | The native checkbox or radio button |
+| `check-label` | Label that holds the control and its text |
+| `check-group`, `check-legend` | `<fieldset>` and `<legend>` of a group |
+| `check-sm`, `check-lg` | Small and large sizes, added to the label |
+
+```html
+<label class="check-label"><input class="checkbox" type="checkbox" name="agree">I agree</label>
+```
+
+### Slider classes
+
+The filled part of the track follows `--slider-pos`, a number from 0 to 1. The export includes the short script that keeps it up to date.
+
+| Class | Purpose |
+| --- | --- |
+| `slider` | The native range input |
+| `slider-field` | Wrapper around the label, the value and the slider |
+| `slider-label`, `slider-value` | Label and current value |
+| `slider-sm`, `slider-lg` | Small and large sizes |
+
+```html
+<div class="slider-field">
+  <label class="slider-label" for="volume">Volume</label>
+  <output class="slider-value" for="volume">60</output>
+  <input class="slider" type="range" id="volume" min="0" max="100" value="60">
+</div>
+```
+
 ### Good to know
 
 - The font setting only affects the preview. The exported CSS inherits the font of your project.
@@ -87,6 +140,6 @@ Use radio buttons to pick a value. To switch the content shown below, use `role=
 
 The whole tool is one file, `index.html`, with no dependencies to install and no build step. Open it in a browser to run it locally. Preview fonts load from Google Fonts, so the preview uses fallback fonts when you are offline.
 
-To add a component, write an object like `BUTTON`, `SWITCH` or `SEGMENTED` in `index.html` and list it in `COMPONENTS`. The comment above them describes each field.
+To add a component, write an object like `BUTTON`, `SWITCH` or `SEGMENTED` in `index.html` and list it in `COMPONENTS`. The comment above them describes each field. Text inputs and selects share their settings and rules through `fieldComponent`.
 
 GitHub Pages publishes the site from the root of the `main` branch.
