@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Button Style Studio</title>
+<title>UI Style Studio</title>
 <meta name="description" content="調整網頁按鈕、開關、分段按鈕、輸入框、下拉選單、勾選框、單選鈕與滑桿的尺寸、間距、圓角、邊框、顏色、陰影與互動狀態，即時預覽各種狀態與尺寸，並複製 CSS 或 JSON 設定給其他專案使用。">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
@@ -129,7 +129,7 @@ pre{font:12px/1.5 var(--mono);background:light-dark(#f2fafc,#041a23);border:1px 
 <body>
 
 <header class="band">
-  <h1 lang="en">Button Style Studio</h1>
+  <h1 lang="en">UI Style Studio</h1>
   <p>調整下方設定，預覽會即時更新；滿意後複製說明，貼給 Claude Code。</p>
   <div class="lang" id="lang" role="group" aria-label="預覽文字語言">
     <span>預覽文字</span>
@@ -1450,7 +1450,7 @@ function cssExport(){
     const decls = line.slice(i+1,-1).split(';').map(d=>'  '+d.replace(':',': ')+';').join('\n');
     return `${line.slice(0,i).replace(/,/g,',\n')} {\n${decls}\n}`;
   }).join('\n\n');
-  return `/* ${comp.name}樣式（由 Button Style Studio 產生） */\n:root {\n${v}\n}\n\n${body}\n`;
+  return `/* ${comp.name}樣式（由 UI Style Studio 產生） */\n:root {\n${v}\n}\n\n${body}\n`;
 }
 let lang = store.get('btn-studio-preview-lang')==='en' ? 'en' : 'zh';
 function renderPreview(){

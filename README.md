@@ -4,7 +4,7 @@ A browser tool for designing consistent buttons and form controls and handing th
 
 **Live page:** https://blex01000001.github.io/ui-style-studio/
 
-![Button Style Studio with the text input preview on top, the component list and settings in the middle and the export at the bottom](docs/screenshot.png)
+![UI Style Studio with the text input preview on top, the component list and settings in the middle and the export at the bottom](docs/screenshot.png)
 
 The controls and the exported instructions are in Traditional Chinese. The preview text can be switched between Chinese and English.
 
